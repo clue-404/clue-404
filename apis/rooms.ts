@@ -15,24 +15,15 @@ export type RoomErrorCode =
   | 'room_started'
   | 'room_full';
 
-/** 방을 만들고 방장으로 참가한다. 만들어진 방 코드를 돌려준다. */
-export async function createRoom({
-  scenarioId,
-  nickname,
-}: {
-  scenarioId: string;
-  nickname: string;
-}) {
+/** 방을 만들고 방 코드를 돌려준다. 만든 사람도 방에 들어가 닉네임을 정하고 참가한다. */
+export async function createRoom({ scenarioId }: { scenarioId: string }) {
   await ensureSession();
-  const { data, error } = await createClient().rpc('create_room', {
-    p_scenario_id: scenarioId,
-    p_nickname: nickname,
-  });
+  const { data, error } = await createClient().rpc('create_room', { p_scenario_id: scenarioId });
   if (error) throw error;
   return data;
 }
 
-/** 방 코드로 참가한다. 이미 참가한 방이면 그대로 들어간다. 방 코드를 돌려준다. */
+/** 방 코드로 참가한다. 이미 참가한 방이면 닉네임만 바꾼다. 방 코드를 돌려준다. */
 export async function joinRoom({ code, nickname }: { code: string; nickname: string }) {
   await ensureSession();
   const { data, error } = await createClient().rpc('join_room', {
@@ -66,3 +57,20 @@ export async function getRoomPlayers(supabase: Client, roomId: string) {
 }
 
 export type RoomPlayer = Awaited<ReturnType<typeof getRoomPlayers>>[number];
+
+const ROOM_ERROR_MESSAGES: Partial<Record<RoomErrorCode, string>> = {
+  invalid_nickname: '닉네임은 2~10자로 정해요',
+  scenario_not_found: '시나리오를 찾지 못했어요',
+  room_not_found: '그 코드의 방이 없어요. 코드를 다시 확인해요',
+  room_started: '이미 게임이 시작된 방이에요',
+  room_full: '방 인원이 다 찼어요',
+};
+
+/** 방 만들기·참가 실패를 사용자에게 보여줄 문장으로 바꾼다. */
+export function roomErrorMessage(error: unknown) {
+  const { status, message } = (error ?? {}) as { status?: number; message?: string };
+  if (status === 429) return '요청이 너무 많아요. 잠시 후 다시 시도해요';
+  return (
+    ROOM_ERROR_MESSAGES[message as RoomErrorCode] ?? '연결하지 못했어요. 잠시 후 다시 시도해요'
+  );
+}

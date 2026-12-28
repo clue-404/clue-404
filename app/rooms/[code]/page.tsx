@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getRoom, getRoomPlayers } from '@/apis/rooms';
 import { Card, CardLabel } from '@/components/common';
 import { CopyCodeButton } from '@/components/rooms/CopyCodeButton';
+import { JoinRoomModal } from '@/components/rooms/JoinRoomModal';
 import { WaitingRoomPanel } from '@/components/rooms/WaitingRoomPanel';
 import { roomPlayersQueryKey } from '@/hooks/useRoomPlayersQuery';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
@@ -16,9 +17,17 @@ export default async function RoomPage({ params }: PageProps<'/rooms/[code]'>) {
 
   const { data: auth } = await supabase.auth.getClaims();
   const myId = auth?.claims.sub;
-  // 로그인하지 않았거나 참가하지 않은 방은 RLS 때문에 보이지 않는다.
+  // 로그인하지 않았거나 참가하지 않은 방은 RLS 때문에 보이지 않는다. 닉네임을 받고 참가시킨다.
   const room = myId ? await getRoom(supabase, code) : null;
-  if (!myId || !room?.scenario) notFound();
+  if (!myId || !room) {
+    return (
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-6 py-16">
+        <CardLabel>Room · {code}</CardLabel>
+        <JoinRoomModal code={code} />
+      </main>
+    );
+  }
+  if (!room.scenario) notFound();
 
   const queryClient = getQueryClient();
   await queryClient.prefetchQuery({
