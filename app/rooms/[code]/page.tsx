@@ -2,7 +2,7 @@ import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import { notFound } from 'next/navigation';
 import { getRoom, getRoomPlayers } from '@/apis/rooms';
 import { Card, CardLabel } from '@/components/common';
-import { InviteLinkButton } from '@/components/rooms/InviteLinkButton';
+import { CopyCodeButton } from '@/components/rooms/CopyCodeButton';
 import { WaitingRoomPanel } from '@/components/rooms/WaitingRoomPanel';
 import { roomPlayersQueryKey } from '@/hooks/useRoomPlayersQuery';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
@@ -45,7 +45,7 @@ export default async function RoomPage({ params }: PageProps<'/rooms/[code]'>) {
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <span className="font-mono text-heading tracking-widest text-ink">{code}</span>
-          <InviteLinkButton />
+          <CopyCodeButton code={code} />
         </div>
       </header>
 

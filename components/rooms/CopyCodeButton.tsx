@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/common';
 
-export function InviteLinkButton() {
+/** 방 코드를 클립보드에 복사한다. 받은 사람은 로비에서 코드를 입력해 참가한다. */
+export function CopyCodeButton({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -12,9 +13,9 @@ export function InviteLinkButton() {
     return () => clearTimeout(t);
   }, [copied]);
 
-  const copyInvite = async () => {
+  const copyCode = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(code);
       setCopied(true);
     } catch {
       // 클립보드 권한이 없으면 아무것도 하지 않는다.
@@ -22,8 +23,8 @@ export function InviteLinkButton() {
   };
 
   return (
-    <Button size="sm" onClick={copyInvite}>
-      {copied ? '복사했어요' : '초대 링크 복사'}
+    <Button size="sm" onClick={copyCode}>
+      {copied ? '복사했어요' : '코드 복사'}
     </Button>
   );
 }
