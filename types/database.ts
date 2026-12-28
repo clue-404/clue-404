@@ -119,6 +119,7 @@ export type Database = {
       create_room: { Args: { p_scenario_id: string }; Returns: string };
       is_room_member: { Args: { p_room_id: string }; Returns: boolean };
       join_room: { Args: { p_code: string; p_nickname: string }; Returns: string };
+      leave_room: { Args: { p_code: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;
