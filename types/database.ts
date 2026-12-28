@@ -116,7 +116,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      create_room: { Args: { p_nickname: string; p_scenario_id: string }; Returns: string };
+      create_room: { Args: { p_scenario_id: string }; Returns: string };
       is_room_member: { Args: { p_room_id: string }; Returns: boolean };
       join_room: { Args: { p_code: string; p_nickname: string }; Returns: string };
     };
