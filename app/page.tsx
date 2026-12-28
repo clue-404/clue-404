@@ -11,6 +11,7 @@ import {
   ROOM_CODE_LENGTH,
   ROOM_CODE_PATTERN,
 } from '@/constants';
+import { useEnsureSession } from '@/hooks/useEnsureSession';
 import { mockScenarioList as scenarios } from '@/mocks/scenarios';
 
 function createRoomCode() {
@@ -28,8 +29,15 @@ function nicknameError(nickname: string) {
   return undefined;
 }
 
+function signInErrorMessage(error: unknown) {
+  const status = (error as { status?: number } | null)?.status;
+  if (status === 429) return '요청이 너무 많아요. 잠시 후 다시 시도해요';
+  return '접속하지 못했어요. 잠시 후 다시 시도해요';
+}
+
 export default function Home() {
   const router = useRouter();
+  const session = useEnsureSession();
   const [nickname, setNickname] = useState('');
   const [scenarioId, setScenarioId] = useState(scenarios[0]?.id ?? '');
   const [code, setCode] = useState('');
@@ -40,11 +48,11 @@ export default function Home() {
   const codeErr =
     codeTouched && !ROOM_CODE_PATTERN.test(code) ? '방 코드는 영문과 숫자 4자리예요' : undefined;
 
-  // TODO: 서버 연동 후 방 생성·참가 API를 호출하고 닉네임을 함께 보낸다.
+  // TODO(#2): 방 생성·참가 DB 함수를 호출하고 닉네임을 함께 보낸다. 지금은 로그인만 하고 이동한다.
   const createRoom = () => {
     setNicknameTouched(true);
     if (nicknameError(nickname) || !scenarioId) return;
-    router.push(`/rooms/${createRoomCode()}`);
+    session.mutate(undefined, { onSuccess: () => router.push(`/rooms/${createRoomCode()}`) });
   };
 
   const joinRoom = (e: FormEvent) => {
@@ -52,7 +60,7 @@ export default function Home() {
     setNicknameTouched(true);
     setCodeTouched(true);
     if (nicknameError(nickname) || !ROOM_CODE_PATTERN.test(code)) return;
-    router.push(`/rooms/${code}`);
+    session.mutate(undefined, { onSuccess: () => router.push(`/rooms/${code}`) });
   };
 
   return (
@@ -75,6 +83,12 @@ export default function Home() {
         error={nickErr}
       />
 
+      {session.isError && (
+        <p role="alert" className="text-body-sm text-accent-text">
+          {signInErrorMessage(session.error)}
+        </p>
+      )}
+
       <section aria-labelledby="create-heading" className="flex flex-col gap-4">
         <h2 id="create-heading" className="text-heading">
           새 방 만들기
@@ -89,7 +103,7 @@ export default function Home() {
             />
           ))}
         </div>
-        <Button variant="primary" onClick={createRoom} disabled={!scenarioId}>
+        <Button variant="primary" onClick={createRoom} disabled={!scenarioId || session.isPending}>
           방 만들기
         </Button>
       </section>
@@ -119,7 +133,7 @@ export default function Home() {
               error={codeErr}
               className="flex-1"
             />
-            <Button type="submit" className="sm:mt-[26px]">
+            <Button type="submit" className="sm:mt-[26px]" disabled={session.isPending}>
               참가하기
             </Button>
           </form>
