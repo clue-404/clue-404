@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: '대기실 · mystery',
+  title: '게임',
 };
 
 export default function RoomLayout({ children }: LayoutProps<'/rooms/[code]'>) {

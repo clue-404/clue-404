@@ -77,6 +77,7 @@ export const MY_ID = 'p-kiwon';
 export const mockParticipants: LobbyParticipant[] = [
   { id: MY_ID, nickname: 'kiwon', characterId: null, ready: false, isHost: true },
   { id: 'p-mina', nickname: 'mina', characterId: 'brother', ready: true, isHost: false },
-  { id: 'p-jun', nickname: 'jun', characterId: 'doctor', ready: false, isHost: false },
-  { id: 'p-soo', nickname: 'soo', characterId: null, ready: false, isHost: false },
+  { id: 'p-jun', nickname: 'jun', characterId: 'doctor', ready: true, isHost: false },
+  { id: 'p-soo', nickname: 'soo', characterId: 'tutor', ready: true, isHost: false },
+  { id: 'p-hyun', nickname: 'hyun', characterId: 'gardener', ready: true, isHost: false },
 ];

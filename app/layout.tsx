@@ -15,7 +15,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'mystery',
+  title: { default: 'mystery', template: '%s · mystery' },
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

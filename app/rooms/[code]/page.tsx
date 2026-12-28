@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { use, useEffect, useState } from 'react';
 import { Button, Card, CardLabel } from '@/components/common';
 import { CharacterOption } from '@/components/rooms/character-option';
@@ -13,6 +14,7 @@ import {
 
 export default function RoomPage({ params }: PageProps<'/rooms/[code]'>) {
   const code = use(params).code.toUpperCase();
+  const router = useRouter();
   // 서버 연동 전: 내 선택과 준비 상태만 로컬에서 바뀐다.
   const [participants, setParticipants] = useState(mockParticipants);
   const [copied, setCopied] = useState(false);
@@ -145,7 +147,12 @@ export default function RoomPage({ params }: PageProps<'/rooms/[code]'>) {
             </Button>
             {me?.isHost && (
               <>
-                <Button variant="primary" disabled={!allReady}>
+                <Button
+                  variant="primary"
+                  disabled={!allReady}
+                  // TODO: 서버 연동 후 방 상태를 '진행 중'으로 바꾸고 모든 참가자를 함께 이동시킨다.
+                  onClick={() => router.push(`/rooms/${code}/story`)}
+                >
                   게임 시작
                 </Button>
                 <p className="text-center text-caption text-ink-muted" aria-live="polite">
