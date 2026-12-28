@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { IBM_Plex_Mono, IBM_Plex_Sans_KR } from 'next/font/google';
+import { QueryProvider } from '@/components/layout/QueryProvider';
 import './globals.css';
 
 const plexSansKr = IBM_Plex_Sans_KR({
@@ -25,7 +26,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       data-theme="dark"
       className={`${plexSansKr.variable} ${plexMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <QueryProvider>{children}</QueryProvider>
+      </body>
     </html>
   );
 }
