@@ -1,9 +1,12 @@
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import { notFound } from 'next/navigation';
 import { getRoom, getRoomPlayers } from '@/apis/rooms';
-import { Card, CardLabel } from '@/components/common';
+import { CardLabel } from '@/components/common';
+import { ChatDock } from '@/components/rooms/ChatDock';
 import { CopyCodeButton } from '@/components/rooms/CopyCodeButton';
 import { JoinRoomModal } from '@/components/rooms/JoinRoomModal';
+import { LeaveRoomButton } from '@/components/rooms/LeaveRoomButton';
+import { RulesButton } from '@/components/rooms/RulesButton';
 import { WaitingRoomPanel } from '@/components/rooms/WaitingRoomPanel';
 import { roomPlayersQueryKey } from '@/hooks/useRoomPlayersQuery';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
@@ -36,37 +39,25 @@ export default async function RoomPage({ params }: PageProps<'/rooms/[code]'>) {
   });
 
   const { scenario } = room;
-  // TODO: 시나리오 소개, 인물, 진행 방식은 아직 목업이다.
+  // TODO: 시나리오 소개, 인물, 진행 방식은 아직 목업이다. 인물 목업은 블랙우드만 있다.
   const summary = mockScenarioList.find((s) => s.id === scenario.id);
+  const characters = scenario.id === 'blackwood' ? mockScenario.characters : [];
   const rules = mockScenario;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-12 px-6 py-16">
-      <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex max-w-2xl flex-col gap-3">
-          <CardLabel>Room · {code}</CardLabel>
-          <h1 className="text-title sm:text-display">{scenario.title}</h1>
-          {summary && <p className="text-body text-ink-muted">{summary.logline}</p>}
-          <p className="text-caption text-ink-muted">
-            {scenario.max_players}인
-            {summary && ` · ${summary.turns}턴과 최종 투표 · 약 ${summary.minutes}분`}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <span className="font-mono text-heading tracking-widest text-ink">{code}</span>
-          <CopyCodeButton code={code} />
-        </div>
-      </header>
-
-      <HydrationBoundary state={dehydrate(queryClient)}>
-        <WaitingRoomPanel
-          code={code}
-          roomId={room.id}
-          myId={myId}
-          maxPlayers={scenario.max_players}
-          rules={
-            <Card className="flex flex-col gap-3 p-5">
-              <h2 className="text-heading">진행 방식</h2>
+    <ChatDock>
+      <header className="border-b border-line">
+        <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 py-3">
+          <div>
+            <LeaveRoomButton code={code} isHost={room.host_id === myId} />
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-heading tracking-widest text-ink">{code}</span>
+            <CopyCodeButton code={code} />
+          </div>
+          <div className="flex min-w-0 items-center justify-end gap-2">
+            <p className="hidden truncate text-caption text-ink-muted sm:block">{scenario.title}</p>
+            <RulesButton>
               <ul className="flex flex-col gap-2 text-body-sm text-ink-muted">
                 <li>턴 {rules.turns}번이 끝나면 범인을 투표해요.</li>
                 <li>
@@ -78,10 +69,32 @@ export default async function RoomPage({ params }: PageProps<'/rooms/[code]'>) {
                 </li>
                 <li>남은 토큰은 다음 턴으로 넘어가지 않아요.</li>
               </ul>
-            </Card>
-          }
-        />
-      </HydrationBoundary>
-    </main>
+            </RulesButton>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex w-full flex-1 flex-col gap-8 px-6 pt-6">
+        <section className="flex flex-col gap-2 rounded-lg border border-line bg-surface-raised px-6 py-5">
+          <CardLabel>Case file · {code}</CardLabel>
+          <h1 className="text-title">{scenario.title}</h1>
+          {summary && <p className="max-w-2xl text-body text-ink-muted">{summary.logline}</p>}
+          <p className="text-caption text-ink-muted">
+            {scenario.max_players}인
+            {summary && ` · ${summary.turns}턴과 최종 투표 · 약 ${summary.minutes}분`}
+          </p>
+        </section>
+
+        <HydrationBoundary state={dehydrate(queryClient)}>
+          <WaitingRoomPanel
+            code={code}
+            roomId={room.id}
+            myId={myId}
+            maxPlayers={scenario.max_players}
+            characters={characters}
+          />
+        </HydrationBoundary>
+      </main>
+    </ChatDock>
   );
 }

@@ -34,6 +34,12 @@ export async function joinRoom({ code, nickname }: { code: string; nickname: str
   return data;
 }
 
+/** 방에서 나간다. 방장이 나가면 다음 참가자가 방장이 되고, 마지막 사람이 나가면 방이 지워진다. */
+export async function leaveRoom({ code }: { code: string }) {
+  const { error } = await createClient().rpc('leave_room', { p_code: code });
+  if (error) throw error;
+}
+
 /** 방 정보. 참가하지 않은 방이면 RLS 때문에 null이 온다. */
 export async function getRoom(supabase: Client, code: string) {
   const { data, error } = await supabase
