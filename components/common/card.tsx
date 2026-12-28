@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from 'react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/utils/cn';
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   /** raised: 카드 안의 카드, 선택된 항목처럼 한 단계 위에 놓일 때 */

@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import type { ScenarioSummary } from '@/lib/mock/scenarios';
+import { cn } from '@/utils/cn';
+import type { ScenarioSummary } from '@/types';
 
 export interface ScenarioOptionProps {
   scenario: ScenarioSummary;

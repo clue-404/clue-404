@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { cn } from '@/lib/cn';
-import type { ScenarioCharacter } from '@/lib/mock/lobby';
+import { cn } from '@/utils/cn';
+import type { ScenarioCharacter } from '@/types';
 
 /** 인물마다 메모를 남기는 인물 정리 노트. 서버 연동 전에는 새로고침하면 사라진다. */
 export function CharacterNotes({ characters }: { characters: ScenarioCharacter[] }) {

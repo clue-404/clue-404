@@ -2,8 +2,8 @@
 
 import { use, useState } from 'react';
 import { Button, PlayerCard } from '@/components/common';
-import { GameHeader } from '@/components/layout/game-header';
-import { MY_ID, mockParticipants, mockScenario } from '@/lib/mock/lobby';
+import { GameHeader } from '@/components/layout/GameHeader';
+import { MY_ID, mockParticipants, mockScenario } from '@/mocks/lobby';
 
 export default function VotePage({ params }: PageProps<'/rooms/[code]/vote'>) {
   const code = use(params).code.toUpperCase();

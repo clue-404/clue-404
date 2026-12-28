@@ -3,23 +3,28 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Button, Card, CardLabel, TextField } from '@/components/common';
-import { ScenarioOption } from '@/components/home/scenario-option';
-import { mockScenarioList as scenarios } from '@/lib/mock/scenarios';
-
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 헷갈리는 0, O, 1, I 제외
-const CODE_PATTERN = /^[A-Z0-9]{4}$/;
+import { ScenarioOption } from '@/components/home/ScenarioOption';
+import {
+  NICKNAME_MAX_LENGTH,
+  NICKNAME_MIN_LENGTH,
+  ROOM_CODE_CHARS,
+  ROOM_CODE_LENGTH,
+  ROOM_CODE_PATTERN,
+} from '@/constants';
+import { mockScenarioList as scenarios } from '@/mocks/scenarios';
 
 function createRoomCode() {
   return Array.from(
-    { length: 4 },
-    () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)],
+    { length: ROOM_CODE_LENGTH },
+    () => ROOM_CODE_CHARS[Math.floor(Math.random() * ROOM_CODE_CHARS.length)],
   ).join('');
 }
 
 function nicknameError(nickname: string) {
   const n = nickname.trim();
   if (!n) return '닉네임을 입력해요';
-  if (n.length < 2 || n.length > 10) return '닉네임은 2~10자로 정해요';
+  if (n.length < NICKNAME_MIN_LENGTH || n.length > NICKNAME_MAX_LENGTH)
+    return `닉네임은 ${NICKNAME_MIN_LENGTH}~${NICKNAME_MAX_LENGTH}자로 정해요`;
   return undefined;
 }
 
@@ -33,7 +38,7 @@ export default function Home() {
 
   const nickErr = nicknameTouched ? nicknameError(nickname) : undefined;
   const codeErr =
-    codeTouched && !CODE_PATTERN.test(code) ? '방 코드는 영문과 숫자 4자리예요' : undefined;
+    codeTouched && !ROOM_CODE_PATTERN.test(code) ? '방 코드는 영문과 숫자 4자리예요' : undefined;
 
   // TODO: 서버 연동 후 방 생성·참가 API를 호출하고 닉네임을 함께 보낸다.
   const createRoom = () => {
@@ -46,7 +51,7 @@ export default function Home() {
     e.preventDefault();
     setNicknameTouched(true);
     setCodeTouched(true);
-    if (nicknameError(nickname) || !CODE_PATTERN.test(code)) return;
+    if (nicknameError(nickname) || !ROOM_CODE_PATTERN.test(code)) return;
     router.push(`/rooms/${code}`);
   };
 
@@ -63,7 +68,7 @@ export default function Home() {
       <TextField
         label="닉네임"
         placeholder="다른 참가자에게 보일 이름"
-        maxLength={10}
+        maxLength={NICKNAME_MAX_LENGTH}
         value={nickname}
         onChange={(e) => setNickname(e.target.value)}
         onBlur={() => nickname && setNicknameTouched(true)}
@@ -105,7 +110,7 @@ export default function Home() {
               label="방 코드"
               placeholder="예: K7Q2"
               hint="방장에게 받은 4자리 코드"
-              maxLength={4}
+              maxLength={ROOM_CODE_LENGTH}
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}

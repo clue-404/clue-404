@@ -1,32 +1,6 @@
 /** 서버 연동 전까지 쓰는 대기실 목업 데이터 */
 
-export interface ScenarioCharacter {
-  id: string;
-  name: string;
-  role: string;
-  /** 대기실에서 보여줄 한 줄 소개. 비밀 설정은 넣지 않는다. */
-  intro: string;
-}
-
-export interface Scenario {
-  title: string;
-  synopsis: string;
-  players: number;
-  turns: number;
-  minutes: number;
-  rooms: string[];
-  characters: ScenarioCharacter[];
-  tokensPerTurn: number;
-  cardCost: { normal: number; important: number };
-}
-
-export interface LobbyParticipant {
-  id: string;
-  nickname: string;
-  characterId: string | null;
-  ready: boolean;
-  isHost: boolean;
-}
+import type { LobbyParticipant, Scenario } from '@/types';
 
 export const mockScenario: Scenario = {
   title: '블랙우드 저택 살인 사건',

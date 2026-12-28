@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { cn } from '@/lib/cn';
-import { Badge } from './badge';
+import { cn } from '@/utils/cn';
+import { Badge } from './Badge';
 
 export interface ClueCardProps {
   /** 단서 번호. 'E-07'처럼 표시된다. */

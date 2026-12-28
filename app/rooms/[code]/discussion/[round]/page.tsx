@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Card, ClueCard } from '@/components/common';
-import { CharacterNotes } from '@/components/discussion/character-notes';
-import { GameHeader } from '@/components/layout/game-header';
-import { parseRound } from '@/lib/game/phases';
-import { roundInfo, sharedBoard } from '@/lib/mock/game';
-import { mockParticipants, mockScenario } from '@/lib/mock/lobby';
+import { CharacterNotes } from '@/components/discussion/CharacterNotes';
+import { GameHeader } from '@/components/layout/GameHeader';
+import { parseRound } from '@/utils/game';
+import { roundInfo, sharedBoard } from '@/mocks/game';
+import { mockParticipants, mockScenario } from '@/mocks/lobby';
 
 export const metadata: Metadata = { title: '토론' };
 

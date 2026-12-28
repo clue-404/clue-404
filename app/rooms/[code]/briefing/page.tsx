@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Card, CardLabel, ClueCard } from '@/components/common';
-import { GameHeader } from '@/components/layout/game-header';
-import { myCharacter, privateClues } from '@/lib/mock/game';
+import { GameHeader } from '@/components/layout/GameHeader';
+import { myCharacter, privateClues } from '@/mocks/game';
 
 export const metadata: Metadata = { title: '개인 단서 확인' };
 

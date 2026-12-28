@@ -1,13 +1,6 @@
 /** 서버 연동 전까지 쓰는 시나리오 목록 목업 */
 
-export interface ScenarioSummary {
-  id: string;
-  title: string;
-  logline: string;
-  players: number;
-  turns: number;
-  minutes: number;
-}
+import type { ScenarioSummary } from '@/types';
 
 export const mockScenarioList: ScenarioSummary[] = [
   {

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { CardLabel } from '@/components/common';
-import { GameHeader } from '@/components/layout/game-header';
-import { intro } from '@/lib/mock/game';
-import { mockScenario } from '@/lib/mock/lobby';
+import { GameHeader } from '@/components/layout/GameHeader';
+import { intro } from '@/mocks/game';
+import { mockScenario } from '@/mocks/lobby';
 
 export const metadata: Metadata = { title: '사건 개요' };
 

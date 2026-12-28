@@ -1,34 +1,6 @@
 /** 서버 연동 전까지 쓰는 게임 진행 목업 데이터 (블랙우드 저택 살인 사건) */
 
-import type { Round } from '@/lib/game/phases';
-
-export interface GameCard {
-  id: string;
-  code: string;
-  title: string;
-  body: string;
-  /** 가져갈 때 드는 토큰 */
-  cost: number;
-  important: boolean;
-}
-
-export interface GameRoom {
-  id: string;
-  name: string;
-  kind: 'private' | 'shared';
-}
-
-export interface RoundInfo {
-  /** 모두에게 보이는 이번 턴 스토리 */
-  story: string;
-  /** 나에게만 온 스토리 */
-  privateStory?: string;
-  openRoomIds: string[];
-  /** 방별로 놓인 카드 */
-  cards: Record<string, GameCard[]>;
-}
-
-export const TOKENS_PER_ROUND = 3;
+import type { GameCard, GameRoom, Round, RoundInfo } from '@/types';
 
 export const intro = [
   '폭우로 다리가 끊긴 밤, 블랙우드 저택에는 여섯 사람이 남아 있었다.',

@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import { Badge } from './badge';
+import { cn } from '@/utils/cn';
+import { Badge } from './Badge';
 
 export type PlayerStatus = 'alive' | 'dead' | 'accused';
 

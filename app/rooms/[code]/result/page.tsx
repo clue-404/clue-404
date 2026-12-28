@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { Badge, ButtonLink, Card, CardLabel } from '@/components/common';
-import { GameHeader } from '@/components/layout/game-header';
-import { result } from '@/lib/mock/game';
-import { mockScenario } from '@/lib/mock/lobby';
+import { GameHeader } from '@/components/layout/GameHeader';
+import { result } from '@/mocks/game';
+import { mockScenario } from '@/mocks/lobby';
 
 export const metadata: Metadata = { title: '진상 공개' };
 

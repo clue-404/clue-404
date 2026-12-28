@@ -3,14 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { use, useEffect, useState } from 'react';
 import { Button, Card, CardLabel } from '@/components/common';
-import { CharacterOption } from '@/components/rooms/character-option';
-import { EmptySeat, ParticipantRow } from '@/components/rooms/participant-row';
-import {
-  MY_ID as myId,
-  mockParticipants,
-  mockScenario as scenario,
-  type LobbyParticipant,
-} from '@/lib/mock/lobby';
+import { CharacterOption } from '@/components/rooms/CharacterOption';
+import { EmptySeat, ParticipantRow } from '@/components/rooms/ParticipantRow';
+import { MY_ID as myId, mockParticipants, mockScenario as scenario } from '@/mocks/lobby';
+import type { LobbyParticipant } from '@/types';
 
 export default function RoomPage({ params }: PageProps<'/rooms/[code]'>) {
   const code = use(params).code.toUpperCase();

@@ -1,6 +1,8 @@
 import { ButtonLink, CardLabel, PhaseTimer } from '@/components/common';
-import { cn } from '@/lib/cn';
-import { PHASES, getPhase, phaseHref, type PhaseKey } from '@/lib/game/phases';
+import { cn } from '@/utils/cn';
+import { PHASES } from '@/constants';
+import { getPhase, phaseHref } from '@/utils/game';
+import type { PhaseKey } from '@/types';
 
 export interface GameHeaderProps {
   code: string;

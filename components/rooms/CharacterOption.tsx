@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import type { ScenarioCharacter } from '@/lib/mock/lobby';
+import { cn } from '@/utils/cn';
+import type { ScenarioCharacter } from '@/types';
 import { Badge } from '@/components/common';
 
 export interface CharacterOptionProps {

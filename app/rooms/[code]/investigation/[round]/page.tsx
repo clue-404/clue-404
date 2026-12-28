@@ -3,11 +3,13 @@
 import { notFound } from 'next/navigation';
 import { use, useState } from 'react';
 import { Badge, Button, Card, ClueCard } from '@/components/common';
-import { CardSlot } from '@/components/investigation/card-slot';
-import { RoomButton } from '@/components/investigation/room-button';
-import { GameHeader } from '@/components/layout/game-header';
-import { parseRound } from '@/lib/game/phases';
-import { TOKENS_PER_ROUND, roundInfo, rooms, type GameCard } from '@/lib/mock/game';
+import { CardSlot } from '@/components/investigation/CardSlot';
+import { RoomButton } from '@/components/investigation/RoomButton';
+import { GameHeader } from '@/components/layout/GameHeader';
+import { parseRound } from '@/utils/game';
+import { TOKENS_PER_ROUND } from '@/constants';
+import { roundInfo, rooms } from '@/mocks/game';
+import type { GameCard } from '@/types';
 
 export default function InvestigationPage({
   params,

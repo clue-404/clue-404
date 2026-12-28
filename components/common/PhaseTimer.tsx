@@ -1,4 +1,4 @@
-import { cn } from '@/lib/cn';
+import { cn } from '@/utils/cn';
 
 export interface PhaseTimerProps {
   /** 지금 단계 이름. 예: '자유 토론' */
