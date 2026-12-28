@@ -1,12 +1,13 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import type { Database } from '@/types';
 import { supabasePublishableKey, supabaseUrl } from './env';
 
 /** 서버 컴포넌트, Server Action, Route Handler에서 쓰는 Supabase 클라이언트. 요청마다 새로 만든다. */
 export async function createClient() {
   const cookieStore = await cookies();
 
-  return createServerClient(supabaseUrl, supabasePublishableKey, {
+  return createServerClient<Database>(supabaseUrl, supabasePublishableKey, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
