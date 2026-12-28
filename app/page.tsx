@@ -1,3 +1,125 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState, type FormEvent } from 'react';
+import { Button, Card, CardLabel, TextField } from '@/components/common';
+import { ScenarioOption } from '@/components/home/scenario-option';
+import { mockScenarioList as scenarios } from '@/lib/mock/scenarios';
+
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 헷갈리는 0, O, 1, I 제외
+const CODE_PATTERN = /^[A-Z0-9]{4}$/;
+
+function createRoomCode() {
+  return Array.from(
+    { length: 4 },
+    () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)],
+  ).join('');
+}
+
+function nicknameError(nickname: string) {
+  const n = nickname.trim();
+  if (!n) return '닉네임을 입력해요';
+  if (n.length < 2 || n.length > 10) return '닉네임은 2~10자로 정해요';
+  return undefined;
+}
+
 export default function Home() {
-  return <main className="flex flex-1 items-center justify-center" />;
+  const router = useRouter();
+  const [nickname, setNickname] = useState('');
+  const [scenarioId, setScenarioId] = useState(scenarios[0]?.id ?? '');
+  const [code, setCode] = useState('');
+  const [nicknameTouched, setNicknameTouched] = useState(false);
+  const [codeTouched, setCodeTouched] = useState(false);
+
+  const nickErr = nicknameTouched ? nicknameError(nickname) : undefined;
+  const codeErr =
+    codeTouched && !CODE_PATTERN.test(code) ? '방 코드는 영문과 숫자 4자리예요' : undefined;
+
+  // TODO: 서버 연동 후 방 생성·참가 API를 호출하고 닉네임을 함께 보낸다.
+  const createRoom = () => {
+    setNicknameTouched(true);
+    if (nicknameError(nickname) || !scenarioId) return;
+    router.push(`/rooms/${createRoomCode()}`);
+  };
+
+  const joinRoom = (e: FormEvent) => {
+    e.preventDefault();
+    setNicknameTouched(true);
+    setCodeTouched(true);
+    if (nicknameError(nickname) || !CODE_PATTERN.test(code)) return;
+    router.push(`/rooms/${code}`);
+  };
+
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-12 px-6 py-16">
+      <header className="flex flex-col gap-3">
+        <CardLabel>Murder mystery</CardLabel>
+        <h1 className="text-title sm:text-display">오늘 밤, 누가 범인인가</h1>
+        <p className="text-body text-ink-muted">
+          인물을 맡아 단서를 모으고, 토론하고, 마지막에 범인을 지목해요.
+        </p>
+      </header>
+
+      <TextField
+        label="닉네임"
+        placeholder="다른 참가자에게 보일 이름"
+        maxLength={10}
+        value={nickname}
+        onChange={(e) => setNickname(e.target.value)}
+        onBlur={() => nickname && setNicknameTouched(true)}
+        error={nickErr}
+      />
+
+      <section aria-labelledby="create-heading" className="flex flex-col gap-4">
+        <h2 id="create-heading" className="text-heading">
+          새 방 만들기
+        </h2>
+        <div role="radiogroup" aria-label="시나리오" className="flex flex-col gap-3">
+          {scenarios.map((s) => (
+            <ScenarioOption
+              key={s.id}
+              scenario={s}
+              selected={s.id === scenarioId}
+              onSelect={() => setScenarioId(s.id)}
+            />
+          ))}
+        </div>
+        <Button variant="primary" onClick={createRoom} disabled={!scenarioId}>
+          방 만들기
+        </Button>
+      </section>
+
+      <div className="flex items-center gap-4" aria-hidden>
+        <span className="h-px flex-1 bg-line" />
+        <span className="text-caption text-ink-muted">또는</span>
+        <span className="h-px flex-1 bg-line" />
+      </div>
+
+      <section aria-labelledby="join-heading">
+        <Card className="flex flex-col gap-4">
+          <h2 id="join-heading" className="text-heading">
+            코드로 참가하기
+          </h2>
+          <form onSubmit={joinRoom} className="flex flex-col gap-3 sm:flex-row sm:items-start">
+            <TextField
+              label="방 코드"
+              placeholder="예: K7Q2"
+              hint="방장에게 받은 4자리 코드"
+              maxLength={4}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+              error={codeErr}
+              className="flex-1"
+            />
+            <Button type="submit" className="sm:mt-[26px]">
+              참가하기
+            </Button>
+          </form>
+        </Card>
+      </section>
+    </main>
+  );
 }
