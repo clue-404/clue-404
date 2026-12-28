@@ -1,0 +1,34 @@
+name: 작업
+description: 기능 변화 없는 작업 (리팩터링, 설정, DB, 문서, 디자인 수정)
+title: ''
+labels: ['task']
+body:
+  - type: dropdown
+    id: type
+    attributes:
+      label: 종류
+      description: 제목 앞에 같은 type을 붙인다 (예. refactor, db)
+      options:
+        - design
+        - refactor
+        - db
+        - chore
+        - docs
+        - test
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 배경
+      description: 왜 필요한지
+    validations:
+      required: true
+  - type: textarea
+    id: tasks
+    attributes:
+      label: 할 일
+      value: |
+        - [ ] 
+    validations:
+      required: true
