@@ -40,6 +40,7 @@ mocks/        서버 연동 전 임시 데이터. 실제 데이터로 바뀌면 
 ## 브랜치
 
 - `main`은 보호된다. 직접 push할 수 없고 PR로만 머지하며, 리뷰 1명 승인과 CI 통과가 필요하다.
+- 작업 브랜치는 항상 최신 `main`에서 만든다. `git switch main && git pull --ff-only` 후 `git switch -c <브랜치 이름>`.
 - 작업 브랜치 이름은 `<type>/<이슈번호>-<요약>`. 요약은 영어 kebab-case. 예: `feat/12-lobby-realtime`, `db/8-rooms-table`, `fix/21-timer-reset`
 - 이슈 하나에 브랜치 하나. 머지한 브랜치는 지운다.
 

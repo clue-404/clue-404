@@ -1,57 +1,61 @@
-import { cn } from '@/utils/cn';
+import { Portrait, Stamp } from '@/components/common';
 import type { ScenarioCharacter } from '@/types';
-import { Badge } from '@/components/common';
+import { cn } from '@/utils/cn';
 
 export interface CharacterOptionProps {
   character: ScenarioCharacter;
+  /** 서류 번호로 보여줄 순서 (1부터) */
+  number: number;
   /** 이 인물을 고른 다른 참가자의 닉네임 */
   takenBy?: string;
   selected: boolean;
-  disabled?: boolean;
-  onSelect: () => void;
+  onOpen: () => void;
 }
 
+/** 사건 파일에 붙은 신상 카드. 누르면 인물 상세가 열린다. */
 export function CharacterOption({
   character,
+  number,
   takenBy,
   selected,
-  disabled = false,
-  onSelect,
+  onOpen,
 }: CharacterOptionProps) {
-  const unavailable = Boolean(takenBy) || disabled;
   return (
     <button
       type="button"
-      onClick={onSelect}
-      disabled={unavailable}
+      onClick={onOpen}
       aria-pressed={selected}
       className={cn(
-        'flex w-full flex-col gap-3 rounded-lg border bg-surface p-5 text-left transition-colors duration-150',
-        selected ? 'border-accent' : 'border-line',
-        !selected && !unavailable && 'hover:border-line-strong',
-        unavailable && !selected && 'cursor-not-allowed',
+        'group relative flex w-full flex-col gap-3 rounded-md border bg-surface-raised p-3 pt-5 text-left transition-colors duration-150',
+        selected ? 'border-accent' : 'border-line hover:border-line-strong',
       )}
     >
-      <div className="flex items-start gap-4">
-        <span
-          aria-hidden
-          className="flex size-11 shrink-0 items-center justify-center rounded-md bg-surface-raised text-heading text-ink"
-        >
-          {character.name.slice(0, 1)}
+      {/* 서류 클립 */}
+      <span
+        aria-hidden
+        className="absolute -top-2 left-6 h-5 w-3 rounded-sm border-2 border-line-strong bg-bg"
+      />
+      <span className="flex items-center justify-between px-1">
+        <span className="font-mono text-label tracking-widest text-ink-muted">
+          No.{String(number).padStart(2, '0')}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-body-sm font-medium text-ink">{character.name}</span>
-          <span className="text-caption text-ink-muted">{character.role}</span>
-        </span>
-        {selected ? (
-          <Badge tone="accent" dot>
-            내 인물
-          </Badge>
-        ) : takenBy ? (
-          <Badge>{takenBy}</Badge>
-        ) : null}
-      </div>
-      <p className="text-body-sm text-ink-muted">{character.intro}</p>
+      </span>
+      <span className="relative block">
+        <Portrait
+          name={character.name}
+          src={character.portrait}
+          className={cn('rounded-sm border border-line', takenBy && 'opacity-40')}
+        />
+        {(selected || takenBy) && (
+          <span className="absolute right-2 bottom-3">
+            {selected ? <Stamp>내 인물</Stamp> : <Stamp tone="neutral">{takenBy}</Stamp>}
+          </span>
+        )}
+      </span>
+      <span className="flex flex-col border-t border-dashed border-line-strong px-1 pt-2">
+        <span className="text-body-sm font-medium text-ink">{character.name}</span>
+        <span className="text-caption text-ink-muted">{character.role}</span>
+      </span>
     </button>
   );
 }

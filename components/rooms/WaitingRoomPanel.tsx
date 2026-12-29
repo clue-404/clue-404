@@ -1,0 +1,137 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { Button } from '@/components/common';
+import { CharacterDetailModal } from '@/components/rooms/CharacterDetailModal';
+import { CharacterOption } from '@/components/rooms/CharacterOption';
+import { EmptySeat, ParticipantSeat } from '@/components/rooms/ParticipantSeat';
+import { useRoomPlayersQuery } from '@/hooks/useRoomPlayersQuery';
+import type { ScenarioCharacter } from '@/types';
+
+export interface WaitingRoomPanelProps {
+  code: string;
+  roomId: string;
+  myId: string;
+  maxPlayers: number;
+  characters: ScenarioCharacter[];
+}
+
+/** 대기실의 인물 선택, 참가자, 준비·시작 버튼 */
+export function WaitingRoomPanel({
+  code,
+  roomId,
+  myId,
+  maxPlayers,
+  characters,
+}: WaitingRoomPanelProps) {
+  const router = useRouter();
+  const { data: players = [] } = useRoomPlayersQuery(code, roomId);
+
+  // TODO: 인물 선택과 준비 상태는 아직 저장하지 않는다. 내 화면에서만 바뀐다.
+  const [myCharacterId, setMyCharacterId] = useState<string | null>(null);
+  const [myReady, setMyReady] = useState(false);
+  const [openCharacterId, setOpenCharacterId] = useState<string | null>(null);
+
+  const me = players.find((p) => p.user_id === myId);
+  const myCharacter = characters.find((c) => c.id === myCharacterId);
+  const openCharacter = characters.find((c) => c.id === openCharacterId);
+
+  const emptySeats = Math.max(0, maxPlayers - players.length);
+  const startHint = emptySeats > 0 ? `빈 자리가 ${emptySeats}개 있어요` : '모두 모였어요';
+
+  return (
+    <>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <section aria-labelledby="characters-heading" className="flex flex-col gap-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 id="characters-heading" className="text-heading">
+              등장인물 파일
+            </h2>
+            <p className="text-caption text-ink-muted">
+              {myReady ? '준비를 취소하면 다시 고를 수 있어요' : '파일을 눌러 소개를 보고 골라요'}
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-5 pt-2 sm:grid-cols-3 2xl:grid-cols-5">
+            {characters.map((c, i) => (
+              <CharacterOption
+                key={c.id}
+                character={c}
+                number={i + 1}
+                selected={myCharacterId === c.id}
+                onOpen={() => setOpenCharacterId(c.id)}
+              />
+            ))}
+          </div>
+        </section>
+
+        <aside className="lg:sticky lg:top-6 lg:self-start">
+          <section
+            aria-labelledby="players-heading"
+            className="rounded-lg border border-line bg-surface p-5"
+          >
+            <h2 id="players-heading" className="text-heading">
+              참가자{' '}
+              <span className="font-mono text-body text-ink-muted">
+                {players.length}/{maxPlayers}
+              </span>
+            </h2>
+            <ul className="mt-4 grid grid-cols-4 justify-items-center gap-y-4">
+              {players.map((p) => {
+                const isMe = p.user_id === myId;
+                return (
+                  <li key={p.user_id}>
+                    <ParticipantSeat
+                      nickname={p.nickname}
+                      characterName={isMe ? myCharacter?.name : undefined}
+                      characterPortrait={isMe ? myCharacter?.portrait : undefined}
+                      ready={isMe && myReady}
+                      isHost={p.is_host}
+                      isMe={isMe}
+                    />
+                  </li>
+                );
+              })}
+              {Array.from({ length: emptySeats }, (_, i) => (
+                <li key={`empty-${i}`}>
+                  <EmptySeat />
+                </li>
+              ))}
+            </ul>
+          </section>
+        </aside>
+      </div>
+
+      <div className="sticky bottom-0 -mx-6 border-t border-line bg-bg/95 py-4 pr-6 pl-32 backdrop-blur lg:pl-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+          {me?.is_host && (
+            <p className="text-caption text-ink-muted sm:mr-auto" aria-live="polite">
+              {startHint}
+            </p>
+          )}
+          <Button disabled={!myCharacterId} onClick={() => setMyReady((r) => !r)}>
+            {myReady ? '준비 취소' : '준비 완료'}
+          </Button>
+          {me?.is_host && (
+            // TODO: 게임 시작은 아직 주소로만 이동한다. 단계 진행을 DB와 연결할 때 바꾼다.
+            <Button variant="primary" onClick={() => router.push(`/rooms/${code}/story`)}>
+              게임 시작
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {openCharacter && (
+        <CharacterDetailModal
+          character={openCharacter}
+          selected={myCharacterId === openCharacter.id}
+          locked={myReady}
+          onToggle={() =>
+            setMyCharacterId((current) => (current === openCharacter.id ? null : openCharacter.id))
+          }
+          onClose={() => setOpenCharacterId(null)}
+        />
+      )}
+    </>
+  );
+}
