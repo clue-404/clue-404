@@ -23,67 +23,34 @@ export type Database = {
   };
   public: {
     Tables: {
-      character_private_clues: {
+      character_sheet_sections: {
         Row: {
-          body: string;
+          body: string[];
           character_id: string;
-          image_path: string | null;
           scenario_id: string;
           sort_order: number;
           title: string;
         };
         ComputedFields: never;
         Insert: {
-          body: string;
+          body: string[];
           character_id: string;
-          image_path?: string | null;
           scenario_id: string;
           sort_order: number;
           title: string;
         };
         Update: {
-          body?: string;
+          body?: string[];
           character_id?: string;
-          image_path?: string | null;
           scenario_id?: string;
           sort_order?: number;
           title?: string;
         };
         Relationships: [
           {
-            foreignKeyName: 'character_private_clues_scenario_id_character_id_fkey';
+            foreignKeyName: 'character_sheet_sections_scenario_id_character_id_fkey';
             columns: ['scenario_id', 'character_id'];
             isOneToOne: false;
-            referencedRelation: 'scenario_characters';
-            referencedColumns: ['scenario_id', 'id'];
-          },
-        ];
-      };
-      character_sheets: {
-        Row: {
-          character_id: string;
-          goals: string[];
-          scenario_id: string;
-          sheet: string[];
-        };
-        ComputedFields: never;
-        Insert: {
-          character_id: string;
-          goals?: string[];
-          scenario_id: string;
-          sheet: string[];
-        };
-        Update: {
-          character_id?: string;
-          goals?: string[];
-          scenario_id?: string;
-          sheet?: string[];
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'character_sheets_scenario_id_character_id_fkey';
-            columns: ['scenario_id', 'character_id'];
-            isOneToOne: true;
             referencedRelation: 'scenario_characters';
             referencedColumns: ['scenario_id', 'id'];
           },
