@@ -32,7 +32,7 @@ export function BookPage({ side, rows = [], pageNumber, end = false, children }:
       style={{
         width: BOOK_PAGE_WIDTH,
         height: BOOK_PAGE_HEIGHT,
-        padding: left ? '34px 40px 50px 28px' : '34px 28px 50px 40px',
+        padding: left ? '38px 40px 46px 36px' : '38px 36px 46px 40px',
         backgroundImage: `url(${BOOK_IMAGE_SRC})`,
         backgroundSize: `${BOOK_WIDTH}px ${BOOK_HEIGHT}px`,
         backgroundPosition: `-${BOOK_PAGE_X + (left ? 0 : BOOK_PAGE_WIDTH)}px -${BOOK_PAGE_Y}px`,
@@ -51,7 +51,7 @@ export function BookPage({ side, rows = [], pageNumber, end = false, children }:
         <span
           className={cn(
             'absolute bottom-4 text-[12px] leading-[18px] text-book-subtitle',
-            left ? 'left-[30px]' : 'right-[30px]',
+            left ? 'left-9' : 'right-9',
           )}
         >
           {pageNumber}
@@ -92,7 +92,7 @@ function Row({ row }: { row: BookRow }) {
     case 'image':
       return (
         <div className="relative h-[140px]">
-          <Image src={row.src} alt={row.alt} fill sizes="385px" className="object-contain py-3" />
+          <Image src={row.src} alt={row.alt} fill sizes="368px" className="object-contain py-3" />
         </div>
       );
   }
