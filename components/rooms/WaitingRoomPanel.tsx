@@ -71,10 +71,15 @@ export function WaitingRoomPanel({
             <h2 id="characters-heading" className="text-heading">
               등장인물 파일
             </h2>
-            <p className="text-caption text-ink-muted">
-              {myReady ? '준비를 취소하면 다시 고를 수 있어요' : '파일을 눌러 소개를 보고 골라요'}
-            </p>
+            {characters.length > 0 && (
+              <p className="text-caption text-ink-muted">
+                {myReady ? '준비를 취소하면 다시 고를 수 있어요' : '파일을 눌러 소개를 보고 골라요'}
+              </p>
+            )}
           </div>
+          {characters.length === 0 && (
+            <p className="text-body-sm text-ink-muted">아직 등장인물이 준비되지 않은 이야기예요</p>
+          )}
           <div className="grid grid-cols-2 gap-x-3 gap-y-5 pt-2 sm:grid-cols-3 2xl:grid-cols-5">
             {characters.map((c, i) => (
               <CharacterOption
