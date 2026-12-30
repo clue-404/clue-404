@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
-import { getCharacterSheet } from '@/apis/characters';
-import { getRoom, getRoomPlayers } from '@/apis/rooms';
-import { getScenarioCharacters } from '@/apis/scenarios';
+import { getMyCharacterSheet } from '@/apis/characters';
 import { CharacterBook } from '@/components/briefing/CharacterBook';
 import { GameHeader } from '@/components/layout/GameHeader';
 import { GameNotice } from '@/components/layout/GameNotice';
+import { SHEET_UNAVAILABLE_MESSAGES } from '@/constants';
 import { createClient } from '@/lib/supabase/server';
 import { sheetToBookBlocks } from '@/utils/book';
 
@@ -12,47 +11,11 @@ export const metadata: Metadata = { title: '개인 단서 확인' };
 
 export default async function BriefingPage({ params }: PageProps<'/rooms/[code]/briefing'>) {
   const code = (await params).code.toUpperCase();
-  const supabase = await createClient();
-
-  const { data: auth } = await supabase.auth.getClaims();
-  const myId = auth?.claims.sub;
-  // 로그인하지 않았거나 참가하지 않은 방은 RLS 때문에 보이지 않는다.
-  const room = myId ? await getRoom(supabase, code) : null;
-  if (!room?.scenario) {
-    return (
-      <GameNotice
-        code={code}
-        phase="briefing"
-        message="참가한 방에서만 인물 소개서를 볼 수 있어요."
-      />
-    );
-  }
-
-  const players = await getRoomPlayers(supabase, room.id);
-  const characterId = players.find((p) => p.user_id === myId)?.character_id;
-  if (!characterId) {
-    return (
-      <GameNotice
-        code={code}
-        phase="briefing"
-        message="아직 인물을 고르지 않았어요. 대기실에서 인물을 골라요."
-      />
-    );
-  }
-
   // 소개서는 맡은 사람만 읽을 수 있다. 다른 인물의 것은 RLS 때문에 오지 않는다.
-  const [characters, sheet] = await Promise.all([
-    getScenarioCharacters(supabase, room.scenario.id),
-    getCharacterSheet(supabase, room.scenario.id, characterId),
-  ]);
-  const character = characters.find((c) => c.id === characterId);
-  if (!character || !sheet) {
+  const mine = await getMyCharacterSheet(await createClient(), code);
+  if (mine.status !== 'ready') {
     return (
-      <GameNotice
-        code={code}
-        phase="briefing"
-        message="이 인물의 소개서가 아직 준비되지 않았어요."
-      />
+      <GameNotice code={code} phase="briefing" message={SHEET_UNAVAILABLE_MESSAGES[mine.status]} />
     );
   }
 
@@ -61,8 +24,8 @@ export default async function BriefingPage({ params }: PageProps<'/rooms/[code]/
       <GameHeader code={code} phase="briefing" />
       <main className="flex min-h-0 flex-1 flex-col items-center gap-4 px-6 py-6">
         <CharacterBook
-          character={character}
-          blocks={sheetToBookBlocks(sheet)}
+          character={mine.character}
+          blocks={sheetToBookBlocks(mine.sheet)}
           className="w-full flex-1"
         />
         <p className="text-caption text-ink-muted">
