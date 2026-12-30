@@ -1,8 +1,17 @@
+import { SheetButton } from '@/components/briefing/SheetButton';
 import { ButtonLink, CardLabel, PhaseTimer } from '@/components/common';
 import { cn } from '@/utils/cn';
 import { PHASES } from '@/constants';
 import { getPhase, phaseHref } from '@/utils/game';
 import type { PhaseKey } from '@/types';
+
+/** 내 소개서 버튼을 보여주는 단계 */
+const SHEET_PHASES: PhaseKey[] = [
+  'investigation-1',
+  'discussion-1',
+  'investigation-2',
+  'discussion-2',
+];
 
 export interface GameHeaderProps {
   code: string;
@@ -24,12 +33,16 @@ export function GameHeader({ code, phase }: GameHeaderProps) {
             </CardLabel>
             <h1 className="text-heading">{current.label}</h1>
           </div>
-          {/* TODO: 서버 연동 후에는 방장이 넘기거나 시간이 끝나면 자동으로 이동한다. */}
-          {next && (
-            <ButtonLink href={phaseHref(code, next)} size="sm">
-              다음: {next.label}
-            </ButtonLink>
-          )}
+          <div className="flex items-center gap-2">
+            {/* 조사와 토론 중에는 내 소개서를 다시 펼쳐 볼 수 있다. */}
+            {SHEET_PHASES.includes(phase) && <SheetButton code={code} />}
+            {/* TODO: 서버 연동 후에는 방장이 넘기거나 시간이 끝나면 자동으로 이동한다. */}
+            {next && (
+              <ButtonLink href={phaseHref(code, next)} size="sm">
+                다음: {next.label}
+              </ButtonLink>
+            )}
+          </div>
         </div>
 
         <ol className="flex gap-1" aria-label="진행 단계">
