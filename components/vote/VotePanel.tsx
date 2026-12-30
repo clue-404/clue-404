@@ -1,12 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { roomErrorMessage } from '@/apis/rooms';
 import { Button, Modal, PlayerCard } from '@/components/common';
+import { VoteStatus } from '@/components/vote/VoteStatus';
 import { useMyVoteQuery } from '@/hooks/useMyVoteQuery';
 import { useRoomPlayersQuery } from '@/hooks/useRoomPlayersQuery';
 import { useSubmitVoteMutation } from '@/hooks/useSubmitVoteMutation';
 import type { ScenarioCharacter } from '@/types';
+import { everyoneVoted } from '@/utils/vote';
+
+/** 다른 참가자의 제출을 확인하는 간격(ms) */
+const STATUS_INTERVAL = 2000;
 
 export interface VotePanelProps {
   code: string;
@@ -16,9 +22,15 @@ export interface VotePanelProps {
   characters: ScenarioCharacter[];
 }
 
-/** 범인 후보 목록과 제출. 한 번 내면 바꿀 수 없어서 확인을 한 번 거친다. */
+/**
+ * 범인 후보 목록과 제출. 한 번 내면 바꿀 수 없어서 확인을 한 번 거친다.
+ * 모두 내면 진상 공개로 넘어간다.
+ */
 export function VotePanel({ code, roomId, myId, characters }: VotePanelProps) {
-  const { data: players = [] } = useRoomPlayersQuery(code, roomId);
+  const router = useRouter();
+  const { data: players = [] } = useRoomPlayersQuery(code, roomId, {
+    refetchInterval: STATUS_INTERVAL,
+  });
   const { data: votedId = null } = useMyVoteQuery(code, roomId);
   const submit = useSubmitVoteMutation();
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -28,6 +40,11 @@ export function VotePanel({ code, roomId, myId, characters }: VotePanelProps) {
   const selectedId = votedId ?? pickedId;
   const selected = characters.find((c) => c.id === selectedId);
   const myCharacterId = players.find((p) => p.user_id === myId)?.character_id;
+
+  const done = everyoneVoted(players);
+  useEffect(() => {
+    if (done) router.replace(`/rooms/${code}/result`);
+  }, [done, code, router]);
 
   if (characters.length === 0) {
     return <p className="text-body-sm text-ink-muted">아직 등장인물이 준비되지 않은 이야기예요</p>;
@@ -63,10 +80,12 @@ export function VotePanel({ code, roomId, myId, characters }: VotePanelProps) {
         {submitted && (
           <p className="text-body-sm text-ink-muted" aria-live="polite">
             {selected ? `${selected.name}을(를) 지목했어요. ` : '제출했어요. '}
-            다른 사람들을 기다리는 중이에요.
+            {done ? '진상 공개로 넘어가요.' : '다른 사람들을 기다리는 중이에요.'}
           </p>
         )}
       </div>
+
+      <VoteStatus players={players} myId={myId} />
 
       {confirming && selected && !submitted && (
         <Modal
