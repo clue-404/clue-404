@@ -37,8 +37,15 @@ export function WaitingRoomPanel({
 
   const me = players.find((p) => p.user_id === myId);
   const myCharacterId = me?.character_id ?? null;
-  const myCharacter = characters.find((c) => c.id === myCharacterId);
   const openCharacter = characters.find((c) => c.id === openCharacterId);
+
+  const characterById = new Map(characters.map((c) => [c.id, c]));
+  /** 다른 참가자가 고른 인물 id → 그 참가자의 닉네임 */
+  const takenBy = new Map(
+    players.flatMap((p) =>
+      p.character_id && p.user_id !== myId ? [[p.character_id, p.nickname] as const] : [],
+    ),
+  );
 
   const emptySeats = Math.max(0, maxPlayers - players.length);
   const startHint = emptySeats > 0 ? `빈 자리가 ${emptySeats}개 있어요` : '모두 모였어요';
@@ -74,6 +81,7 @@ export function WaitingRoomPanel({
                 key={c.id}
                 character={c}
                 number={i + 1}
+                takenBy={takenBy.get(c.id)}
                 selected={myCharacterId === c.id}
                 onOpen={() => setOpenCharacterId(c.id)}
               />
@@ -95,12 +103,13 @@ export function WaitingRoomPanel({
             <ul className="mt-4 grid grid-cols-4 justify-items-center gap-y-4">
               {players.map((p) => {
                 const isMe = p.user_id === myId;
+                const character = p.character_id ? characterById.get(p.character_id) : undefined;
                 return (
                   <li key={p.user_id}>
                     <ParticipantSeat
                       nickname={p.nickname}
-                      characterName={isMe ? myCharacter?.name : undefined}
-                      characterPortrait={isMe ? myCharacter?.portrait : undefined}
+                      characterName={character?.name}
+                      characterPortrait={character?.portrait}
                       ready={isMe && myReady}
                       isHost={p.is_host}
                       isMe={isMe}
@@ -142,6 +151,7 @@ export function WaitingRoomPanel({
           character={openCharacter}
           selected={myCharacterId === openCharacter.id}
           locked={myReady}
+          takenBy={takenBy.get(openCharacter.id)}
           pending={selectCharacter.isPending}
           error={selectCharacter.isError ? roomErrorMessage(selectCharacter.error) : undefined}
           onToggle={() => toggleCharacter(openCharacter.id)}
