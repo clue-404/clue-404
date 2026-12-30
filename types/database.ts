@@ -25,6 +25,7 @@ export type Database = {
     Tables: {
       room_players: {
         Row: {
+          character_id: string | null;
           is_host: boolean;
           joined_at: string;
           nickname: string;
@@ -33,6 +34,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          character_id?: string | null;
           is_host?: boolean;
           joined_at?: string;
           nickname: string;
@@ -40,6 +42,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          character_id?: string | null;
           is_host?: boolean;
           joined_at?: string;
           nickname?: string;
@@ -92,6 +95,48 @@ export type Database = {
           },
         ];
       };
+      scenario_characters: {
+        Row: {
+          id: string;
+          intro: string;
+          is_playable: boolean;
+          name: string;
+          portrait_path: string | null;
+          role: string;
+          scenario_id: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          intro: string;
+          is_playable?: boolean;
+          name: string;
+          portrait_path?: string | null;
+          role: string;
+          scenario_id: string;
+          sort_order: number;
+        };
+        Update: {
+          id?: string;
+          intro?: string;
+          is_playable?: boolean;
+          name?: string;
+          portrait_path?: string | null;
+          role?: string;
+          scenario_id?: string;
+          sort_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'scenario_characters_scenario_id_fkey';
+            columns: ['scenario_id'];
+            isOneToOne: false;
+            referencedRelation: 'scenarios';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       scenarios: {
         Row: {
           id: string;
@@ -120,6 +165,7 @@ export type Database = {
       is_room_member: { Args: { p_room_id: string }; Returns: boolean };
       join_room: { Args: { p_code: string; p_nickname: string }; Returns: string };
       leave_room: { Args: { p_code: string }; Returns: undefined };
+      select_character: { Args: { p_character_id?: string; p_code: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

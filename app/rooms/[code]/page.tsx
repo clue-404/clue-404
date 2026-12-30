@@ -1,6 +1,7 @@
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import { notFound } from 'next/navigation';
 import { getRoom, getRoomPlayers } from '@/apis/rooms';
+import { getScenarioCharacters } from '@/apis/scenarios';
 import { CardLabel } from '@/components/common';
 import { ChatDock } from '@/components/rooms/ChatDock';
 import { CopyCodeButton } from '@/components/rooms/CopyCodeButton';
@@ -32,16 +33,18 @@ export default async function RoomPage({ params }: PageProps<'/rooms/[code]'>) {
   }
   if (!room.scenario) notFound();
 
-  const queryClient = getQueryClient();
-  await queryClient.prefetchQuery({
-    queryKey: roomPlayersQueryKey(code),
-    queryFn: () => getRoomPlayers(supabase, room.id),
-  });
-
   const { scenario } = room;
-  // TODO: 시나리오 소개, 인물, 진행 방식은 아직 목업이다. 인물 목업은 블랙우드만 있다.
+  const queryClient = getQueryClient();
+  const [characters] = await Promise.all([
+    getScenarioCharacters(supabase, scenario.id, { playableOnly: true }),
+    queryClient.prefetchQuery({
+      queryKey: roomPlayersQueryKey(code),
+      queryFn: () => getRoomPlayers(supabase, room.id),
+    }),
+  ]);
+
+  // TODO: 시나리오 소개와 진행 방식은 아직 목업이다.
   const summary = mockScenarioList.find((s) => s.id === scenario.id);
-  const characters = scenario.id === 'blackwood' ? mockScenario.characters : [];
   const rules = mockScenario;
 
   return (
