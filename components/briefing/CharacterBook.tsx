@@ -102,7 +102,7 @@ export function CharacterBook({
             <div
               className={cn(
                 bookFont.className,
-                'relative shrink-0 rounded-2xl bg-cover shadow-[0_30px_70px_rgba(0,0,0,0.7),0_4px_14px_rgba(0,0,0,0.5)]',
+                'relative shrink-0 rounded-lg bg-cover shadow-[0_30px_70px_rgba(0,0,0,0.7),0_4px_14px_rgba(0,0,0,0.5)]',
               )}
               style={{
                 width: BOOK_WIDTH,
