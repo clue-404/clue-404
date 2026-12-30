@@ -51,7 +51,8 @@ export function CharacterDetailModal({
         {disabledReason && (
           <p className="text-center text-caption text-ink-muted">{disabledReason}</p>
         )}
-        {error && (
+        {/* 누가 먼저 골랐는지 보이면 그 문장으로 충분하다. */}
+        {error && !takenBy && (
           <p role="alert" className="text-center text-body-sm text-accent-text">
             {error}
           </p>
