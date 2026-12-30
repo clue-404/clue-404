@@ -85,25 +85,14 @@ export function paginateBook(blocks: BookBlock[], measure: MeasureText) {
   return pages;
 }
 
-/** 인물 소개서를 책에 넣을 글 덩어리로 바꾼다. 비어 있는 장은 넣지 않는다. */
-export function sheetToBookBlocks({ sheet, goals, clues }: CharacterSheet): BookBlock[] {
+/** 인물 소개서를 책에 넣을 글 덩어리로 바꾼다. 묶음마다 새 쪽에서 시작하고, 본문이 빈 묶음은 넣지 않는다. */
+export function sheetToBookBlocks(sections: CharacterSheet): BookBlock[] {
   const blocks: BookBlock[] = [];
 
-  if (sheet.length > 0) {
-    blocks.push({ kind: 'heading', text: '당신은 누구인가' });
-    for (const text of sheet) blocks.push({ kind: 'paragraph', text });
-  }
-  if (goals.length > 0) {
-    blocks.push({ kind: 'heading', text: '목표' });
-    for (const text of goals) blocks.push({ kind: 'paragraph', text });
-  }
-  if (clues.length > 0) {
-    blocks.push({ kind: 'heading', text: '개인 단서' });
-    for (const clue of clues) {
-      blocks.push({ kind: 'subheading', text: clue.title });
-      if (clue.image_path) blocks.push({ kind: 'image', src: clue.image_path, alt: clue.title });
-      blocks.push({ kind: 'paragraph', text: clue.body });
-    }
+  for (const { title, body } of sections) {
+    if (body.length === 0) continue;
+    blocks.push({ kind: 'heading', text: title });
+    for (const text of body) blocks.push({ kind: 'paragraph', text });
   }
 
   return blocks;
