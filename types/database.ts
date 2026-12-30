@@ -222,6 +222,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      votes: {
+        Row: {
+          character_id: string;
+          created_at: string;
+          room_id: string;
+          voter_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          character_id: string;
+          created_at?: string;
+          room_id: string;
+          voter_id: string;
+        };
+        Update: {
+          character_id?: string;
+          created_at?: string;
+          room_id?: string;
+          voter_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'votes_room_id_fkey';
+            columns: ['room_id'];
+            isOneToOne: false;
+            referencedRelation: 'rooms';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -236,6 +266,7 @@ export type Database = {
         Returns: boolean;
       };
       select_character: { Args: { p_character_id?: string; p_code: string }; Returns: undefined };
+      submit_vote: { Args: { p_character_id: string; p_code: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;
