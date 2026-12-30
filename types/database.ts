@@ -92,6 +92,48 @@ export type Database = {
           },
         ];
       };
+      scenario_characters: {
+        Row: {
+          id: string;
+          intro: string;
+          is_playable: boolean;
+          name: string;
+          portrait_path: string | null;
+          role: string;
+          scenario_id: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          intro: string;
+          is_playable?: boolean;
+          name: string;
+          portrait_path?: string | null;
+          role: string;
+          scenario_id: string;
+          sort_order: number;
+        };
+        Update: {
+          id?: string;
+          intro?: string;
+          is_playable?: boolean;
+          name?: string;
+          portrait_path?: string | null;
+          role?: string;
+          scenario_id?: string;
+          sort_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'scenario_characters_scenario_id_fkey';
+            columns: ['scenario_id'];
+            isOneToOne: false;
+            referencedRelation: 'scenarios';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       scenarios: {
         Row: {
           id: string;
