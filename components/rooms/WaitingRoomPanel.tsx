@@ -2,11 +2,13 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { roomErrorMessage } from '@/apis/rooms';
 import { Button } from '@/components/common';
 import { CharacterDetailModal } from '@/components/rooms/CharacterDetailModal';
 import { CharacterOption } from '@/components/rooms/CharacterOption';
 import { EmptySeat, ParticipantSeat } from '@/components/rooms/ParticipantSeat';
 import { useRoomPlayersQuery } from '@/hooks/useRoomPlayersQuery';
+import { useSelectCharacterMutation } from '@/hooks/useSelectCharacterMutation';
 import type { ScenarioCharacter } from '@/types';
 
 export interface WaitingRoomPanelProps {
@@ -27,18 +29,32 @@ export function WaitingRoomPanel({
 }: WaitingRoomPanelProps) {
   const router = useRouter();
   const { data: players = [] } = useRoomPlayersQuery(code, roomId);
+  const selectCharacter = useSelectCharacterMutation();
 
-  // TODO: 인물 선택과 준비 상태는 아직 저장하지 않는다. 내 화면에서만 바뀐다.
-  const [myCharacterId, setMyCharacterId] = useState<string | null>(null);
+  // TODO: 준비 상태는 아직 저장하지 않는다. 내 화면에서만 바뀐다.
   const [myReady, setMyReady] = useState(false);
   const [openCharacterId, setOpenCharacterId] = useState<string | null>(null);
 
   const me = players.find((p) => p.user_id === myId);
+  const myCharacterId = me?.character_id ?? null;
   const myCharacter = characters.find((c) => c.id === myCharacterId);
   const openCharacter = characters.find((c) => c.id === openCharacterId);
 
   const emptySeats = Math.max(0, maxPlayers - players.length);
   const startHint = emptySeats > 0 ? `빈 자리가 ${emptySeats}개 있어요` : '모두 모였어요';
+
+  const closeCharacter = () => {
+    if (selectCharacter.isPending) return;
+    selectCharacter.reset();
+    setOpenCharacterId(null);
+  };
+
+  /** 고른 인물을 다시 누르면 해제한다. 저장되면 창을 닫는다. */
+  const toggleCharacter = (characterId: string) =>
+    selectCharacter.mutate(
+      { code, characterId: myCharacterId === characterId ? null : characterId },
+      { onSuccess: () => setOpenCharacterId(null) },
+    );
 
   return (
     <>
@@ -126,10 +142,10 @@ export function WaitingRoomPanel({
           character={openCharacter}
           selected={myCharacterId === openCharacter.id}
           locked={myReady}
-          onToggle={() =>
-            setMyCharacterId((current) => (current === openCharacter.id ? null : openCharacter.id))
-          }
-          onClose={() => setOpenCharacterId(null)}
+          pending={selectCharacter.isPending}
+          error={selectCharacter.isError ? roomErrorMessage(selectCharacter.error) : undefined}
+          onToggle={() => toggleCharacter(openCharacter.id)}
+          onClose={closeCharacter}
         />
       )}
     </>

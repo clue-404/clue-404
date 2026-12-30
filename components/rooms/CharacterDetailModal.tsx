@@ -10,6 +10,10 @@ export interface CharacterDetailModalProps {
   locked: boolean;
   /** 이 인물을 고른 다른 참가자의 닉네임 */
   takenBy?: string;
+  /** 선택을 저장하는 중 */
+  pending?: boolean;
+  /** 저장에 실패했을 때 보여줄 문장 */
+  error?: string;
   onToggle: () => void;
   onClose: () => void;
 }
@@ -20,6 +24,8 @@ export function CharacterDetailModal({
   selected,
   locked,
   takenBy,
+  pending = false,
+  error,
   onToggle,
   onClose,
 }: CharacterDetailModalProps) {
@@ -37,16 +43,18 @@ export function CharacterDetailModal({
       <div className="flex flex-col gap-2">
         <Button
           variant={selected ? 'secondary' : 'primary'}
-          disabled={Boolean(disabledReason)}
-          onClick={() => {
-            onToggle();
-            onClose();
-          }}
+          disabled={Boolean(disabledReason) || pending}
+          onClick={onToggle}
         >
           {selected ? '선택 해제' : '이 인물로 하기'}
         </Button>
         {disabledReason && (
           <p className="text-center text-caption text-ink-muted">{disabledReason}</p>
+        )}
+        {error && (
+          <p role="alert" className="text-center text-body-sm text-accent-text">
+            {error}
+          </p>
         )}
       </div>
     </Modal>
