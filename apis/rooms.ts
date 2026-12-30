@@ -74,7 +74,7 @@ export async function getRoom(supabase: Client, code: string) {
 export async function getRoomPlayers(supabase: Client, roomId: string) {
   const { data, error } = await supabase
     .from('room_players')
-    .select('user_id, nickname, is_host, joined_at, character_id')
+    .select('user_id, nickname, is_host, joined_at, character_id, voted_at')
     .eq('room_id', roomId)
     .order('joined_at');
   if (error) throw error;
