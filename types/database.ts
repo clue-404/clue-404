@@ -23,6 +23,72 @@ export type Database = {
   };
   public: {
     Tables: {
+      character_private_clues: {
+        Row: {
+          body: string;
+          character_id: string;
+          image_path: string | null;
+          scenario_id: string;
+          sort_order: number;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          character_id: string;
+          image_path?: string | null;
+          scenario_id: string;
+          sort_order: number;
+          title: string;
+        };
+        Update: {
+          body?: string;
+          character_id?: string;
+          image_path?: string | null;
+          scenario_id?: string;
+          sort_order?: number;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'character_private_clues_scenario_id_character_id_fkey';
+            columns: ['scenario_id', 'character_id'];
+            isOneToOne: false;
+            referencedRelation: 'scenario_characters';
+            referencedColumns: ['scenario_id', 'id'];
+          },
+        ];
+      };
+      character_sheets: {
+        Row: {
+          character_id: string;
+          goals: string[];
+          scenario_id: string;
+          sheet: string[];
+        };
+        ComputedFields: never;
+        Insert: {
+          character_id: string;
+          goals?: string[];
+          scenario_id: string;
+          sheet: string[];
+        };
+        Update: {
+          character_id?: string;
+          goals?: string[];
+          scenario_id?: string;
+          sheet?: string[];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'character_sheets_scenario_id_character_id_fkey';
+            columns: ['scenario_id', 'character_id'];
+            isOneToOne: true;
+            referencedRelation: 'scenario_characters';
+            referencedColumns: ['scenario_id', 'id'];
+          },
+        ];
+      };
       room_players: {
         Row: {
           character_id: string | null;
@@ -165,6 +231,10 @@ export type Database = {
       is_room_member: { Args: { p_room_id: string }; Returns: boolean };
       join_room: { Args: { p_code: string; p_nickname: string }; Returns: string };
       leave_room: { Args: { p_code: string }; Returns: undefined };
+      plays_character: {
+        Args: { p_character_id: string; p_scenario_id: string };
+        Returns: boolean;
+      };
       select_character: { Args: { p_character_id?: string; p_code: string }; Returns: undefined };
     };
     Enums: {
