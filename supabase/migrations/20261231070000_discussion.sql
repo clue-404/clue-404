@@ -226,6 +226,37 @@ begin
 end;
 $$;
 
+-- 발언자가 자기 차례를 일찍 끝낸다. 남은 시간만큼 시작 시각을 당겨서,
+-- 뒤에 발언할 사람들의 시간은 줄지 않는다.
+create function public.end_my_turn(p_code text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_room_id uuid := public.my_room_id(p_code);
+  v_discussion public.discussions;
+  v_stage record;
+begin
+  select * into v_discussion from public.discussions where room_id = v_room_id for update;
+  if not found then
+    raise exception 'not_your_turn';
+  end if;
+  v_stage := public.discussion_stage(v_discussion);
+  if v_stage.stage <> 'speaking'
+    or v_discussion.speaker_ids[v_stage.turn] is distinct from auth.uid() then
+    raise exception 'not_your_turn';
+  end if;
+
+  update public.discussions
+    set lap_started_at = lap_started_at - (v_stage.ends_at - clock_timestamp())
+    where room_id = v_room_id;
+
+  perform public.notify_discussion_changed(v_room_id);
+end;
+$$;
+
 -- 추가 토론에 찬성하거나 반대한다. 3분의 2가 찬성하면 바로 한 바퀴 더 시작한다.
 create function public.vote_more_discussion(p_code text, p_agree boolean)
 returns void
@@ -382,12 +413,14 @@ revoke execute on function
   from public, anon, authenticated;
 
 revoke execute on function
+  public.end_my_turn(text),
   public.vote_more_discussion(text, boolean),
   public.get_discussion(text),
   public.get_dashboard(text, uuid)
   from public, anon;
 
 grant execute on function
+  public.end_my_turn(text),
   public.vote_more_discussion(text, boolean),
   public.get_discussion(text),
   public.get_dashboard(text, uuid)

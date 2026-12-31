@@ -176,6 +176,7 @@ export type Database = {
     };
     Functions: {
       create_room: { Args: { p_scenario_id: string }; Returns: string };
+      end_my_turn: { Args: { p_code: string }; Returns: undefined };
       get_dashboard: { Args: { p_code: string; p_user_id: string }; Returns: Json };
       get_discussion: { Args: { p_code: string }; Returns: Json };
       is_room_member: { Args: { p_room_id: string }; Returns: boolean };

@@ -22,6 +22,12 @@ export async function getDashboard(supabase: Client, code: string, userId: strin
   return data as unknown as Dashboard;
 }
 
+/** 내 차례를 일찍 끝내고 다음 사람에게 넘긴다. */
+export async function endMyTurn({ code }: { code: string }) {
+  const { error } = await createClient().rpc('end_my_turn', { p_code: code });
+  if (error) throw error;
+}
+
 /** 추가 토론에 찬성하거나 반대한다. */
 export async function voteMoreDiscussion({ code, agree }: { code: string; agree: boolean }) {
   const { error } = await createClient().rpc('vote_more_discussion', {

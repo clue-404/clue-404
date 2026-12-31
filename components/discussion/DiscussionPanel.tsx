@@ -5,9 +5,11 @@ import { useState } from 'react';
 import {
   addDashboardItem,
   addDashboardLink,
+  endMyTurn,
   removeDashboardItem,
   removeDashboardLink,
   updateDashboardItem,
+  voteMoreDiscussion,
 } from '@/apis/discussion';
 import { Button, ButtonLink, Modal } from '@/components/common';
 import { DashboardBoard } from '@/components/discussion/DashboardBoard';
@@ -17,10 +19,10 @@ import { MoreDiscussionVote } from '@/components/discussion/MoreDiscussionVote';
 import { SpeakerButton } from '@/components/discussion/SpeakerButton';
 import { useDashboardMutation } from '@/hooks/useDashboardMutation';
 import { useDashboardQuery } from '@/hooks/useDashboardQuery';
+import { useDiscussionMutation } from '@/hooks/useDiscussionMutation';
 import { useDiscussionQuery } from '@/hooks/useDiscussionQuery';
 import { useRemainingSeconds } from '@/hooks/useRemainingSeconds';
 import { useRoomPlayersQuery } from '@/hooks/useRoomPlayersQuery';
-import { useVoteMoreDiscussionMutation } from '@/hooks/useVoteMoreDiscussionMutation';
 import type { DashboardItem, Round } from '@/types';
 import { getPhase, phaseHref } from '@/utils/game';
 
@@ -58,7 +60,10 @@ export function DiscussionPanel({ code, roomId, myId, round }: DiscussionPanelPr
   const remove = useDashboardMutation(code, myId, removeDashboardItem);
   const link = useDashboardMutation(code, myId, addDashboardLink);
   const unlink = useDashboardMutation(code, myId, removeDashboardLink);
-  const vote = useVoteMoreDiscussionMutation();
+  const vote = useDiscussionMutation(voteMoreDiscussion);
+  const endTurn = useDiscussionMutation(endMyTurn);
+  // 확인 창을 띄운 차례. 그 사이에 시간이 다 되면 창도 닫힌다.
+  const [endingTurnKey, setEndingTurnKey] = useState<string | null>(null);
 
   const clockOffset = discussion ? Date.parse(discussion.now) - dataUpdatedAt : 0;
   const remaining = useRemainingSeconds(discussion?.endsAt ?? null, clockOffset);
@@ -84,7 +89,7 @@ export function DiscussionPanel({ code, roomId, myId, round }: DiscussionPanelPr
     voting: '추가 토론 투표',
     ended: '토론이 끝났어요',
   }[stage];
-  const failed = [add, update, remove, link, unlink, vote].some((m) => m.isError);
+  const failed = [add, update, remove, link, unlink, vote, endTurn].some((m) => m.isError);
 
   const view = (userId: string) => setPicked({ turnKey, userId });
   const addItem = (content: { clueId: string } | { note: string }) =>
@@ -144,6 +149,16 @@ export function DiscussionPanel({ code, roomId, myId, round }: DiscussionPanelPr
             </p>
           )}
           <div className="ml-auto flex gap-2">
+            {speakerId === myId && (
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={endTurn.isPending}
+                onClick={() => setEndingTurnKey(turnKey)}
+              >
+                발언 끝내기
+              </Button>
+            )}
             {!isMine && (
               <Button size="sm" onClick={() => view(myId)}>
                 내 대시보드로
@@ -193,6 +208,30 @@ export function DiscussionPanel({ code, roomId, myId, round }: DiscussionPanelPr
           />
         )}
       </main>
+
+      {speakerId === myId && endingTurnKey === turnKey && (
+        <Modal title="발언을 끝낼까요?" onClose={() => setEndingTurnKey(null)}>
+          <p className="text-body-sm text-ink-muted">
+            {nextSpeakerId
+              ? `바로 ${nameOf(nextSpeakerId)}의 차례가 돼요. 남은 시간은 돌려받을 수 없어요.`
+              : '바로 추가 토론 투표로 넘어가요. 남은 시간은 돌려받을 수 없어요.'}
+          </p>
+          <div className="flex justify-end gap-3">
+            <Button variant="ghost" onClick={() => setEndingTurnKey(null)}>
+              계속 말하기
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setEndingTurnKey(null);
+                endTurn.mutate({ code });
+              }}
+            >
+              발언 끝내기
+            </Button>
+          </div>
+        </Modal>
+      )}
 
       {opened && (
         <Modal title={opened.clue?.title ?? '메모'} onClose={() => setOpened(null)}>
