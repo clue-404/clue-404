@@ -67,28 +67,28 @@ export async function addDashboardItem({
   x,
   y,
   ...content
-}: { roomId: string; x: number; y: number } & ({ clueId: string } | { note: string })) {
+}: { roomId: string; x: number; y: number } & ({ clueId: string } | { id: string; note: string })) {
   const { error } = await createClient()
     .from('dashboard_items')
     .insert({
       room_id: roomId,
       x,
       y,
-      ...('clueId' in content ? { clue_id: content.clueId } : { note: content.note }),
+      ...('clueId' in content ? { clue_id: content.clueId } : content),
     });
   if (error) throw error;
 }
 
 export async function updateDashboardItem({
   id,
-  changes: { isPublic, ...position },
+  changes: { isPublic, ...rest },
 }: {
   id: string;
   changes: DashboardItemChanges;
 }) {
   const { error } = await createClient()
     .from('dashboard_items')
-    .update({ ...position, ...(isPublic === undefined ? {} : { is_public: isPublic }) })
+    .update({ ...rest, ...(isPublic === undefined ? {} : { is_public: isPublic }) })
     .eq('id', id);
   if (error) throw error;
 }

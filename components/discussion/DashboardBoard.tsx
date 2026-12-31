@@ -13,6 +13,8 @@ export interface DashboardBoardProps {
     /** 두 장을 잇는다. 이미 이어져 있으면 끊는다. */
     onToggleLink: (fromId: string, toId: string) => void;
     onRemove: (id: string) => void;
+    /** 방금 꺼낸 포스트잇 */
+    newNoteId: string | null;
     /** 공개 범위를 저장하고 있는 항목 */
     savingId?: string;
   };
@@ -45,7 +47,11 @@ export function DashboardBoard({ dashboard, edit, onOpen, empty }: DashboardBoar
   const positions = new Map(items.map((i) => [i.id, i]));
 
   const press = (item: DashboardItem) => {
-    if (!edit || !linkFrom) return onOpen(item);
+    if (!edit || !linkFrom) {
+      // 내 포스트잇은 그 자리에서 읽고 쓰므로 크게 열지 않는다.
+      if (!edit || item.note === null) onOpen(item);
+      return;
+    }
     if (linkFrom !== item.id) edit.onToggleLink(linkFrom, item.id);
     setLinkFrom(null);
   };
@@ -131,10 +137,13 @@ export function DashboardBoard({ dashboard, edit, onOpen, empty }: DashboardBoar
               'absolute -translate-x-1/2 -translate-y-1/2 focus-within:z-1 hover:z-1',
               drag?.id === item.id && 'z-1',
             )}
-            // 화면이 좁아도 카드가 판 밖으로 잘리지 않게 한다. 카드 너비는 176px이다.
+            // 화면이 좁아도 판 밖으로 잘리지 않게 한다. 너비는 176px이고 포스트잇은 높이도 같다.
             style={{
               left: `clamp(88px, ${item.x}%, calc(100% - 88px))`,
-              top: `clamp(56px, ${item.y}%, calc(100% - 56px))`,
+              top:
+                item.note === null
+                  ? `clamp(56px, ${item.y}%, calc(100% - 56px))`
+                  : `clamp(88px, ${item.y}%, calc(100% - 88px))`,
             }}
           >
             <DashboardCard
@@ -143,7 +152,10 @@ export function DashboardBoard({ dashboard, edit, onOpen, empty }: DashboardBoar
               actions={
                 edit && {
                   linking: linkFrom === item.id,
+                  picking: linkFrom !== null,
                   saving: edit.savingId === item.id,
+                  isNew: edit.newNoteId === item.id,
+                  onSaveNote: (note) => edit.onChange(item.id, { note }),
                   onPointerDown: (e) => startDrag(e, item),
                   onKeyDown: (e) => moveByKey(e, item),
                   onToggleVisibility: () => edit.onChange(item.id, { isPublic: !item.isPublic }),

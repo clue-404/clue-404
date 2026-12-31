@@ -1,4 +1,5 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
+import { DashboardNoteEditor } from '@/components/discussion/DashboardNoteEditor';
 import type { DashboardItem } from '@/types';
 import { cn } from '@/utils/cn';
 
@@ -8,6 +9,11 @@ export interface DashboardCardProps {
   actions?: {
     /** 선을 이으려고 먼저 고른 카드인지 */
     linking: boolean;
+    /** 선으로 이을 상대를 고르는 중인지 */
+    picking: boolean;
+    /** 방금 꺼낸 포스트잇인지 */
+    isNew: boolean;
+    onSaveNote: (note: string) => void;
     /** 공개 범위를 저장하는 중인지. 저장된 뒤에만 표시가 바뀐다. */
     saving: boolean;
     onPointerDown: (e: PointerEvent<HTMLElement>) => void;
@@ -27,25 +33,46 @@ export function DashboardCard({ item, actions, onOpen }: DashboardCardProps) {
   return (
     <article
       className={cn(
-        'flex w-44 flex-col rounded-md',
-        isPublic ? 'bg-paper text-on-paper' : 'bg-card-back text-ink',
+        'flex w-44 flex-col',
+        // 메모는 수첩과 같은 정사각형 포스트잇이다. 모두에게 보이면 더 밝다.
+        note === null ? 'rounded-md' : 'aspect-square rounded-sm shadow-overlay',
+        isPublic && 'bg-paper text-on-paper',
+        !isPublic && (note === null ? 'bg-card-back text-ink' : 'bg-portrait text-on-paper'),
         actions?.linking && 'outline-2 outline-accent-text',
       )}
     >
-      <button
-        type="button"
-        onPointerDown={actions?.onPointerDown}
-        onKeyDown={actions?.onKeyDown}
-        // 마우스와 터치는 onPointerDown 쪽에서 끌기와 누르기를 구분한다. 키보드로 눌렀을 때만 연다.
-        onClick={(e) => (!actions || e.detail === 0) && onOpen()}
-        className={cn(
-          'flex flex-col gap-1 rounded-md p-3 text-left',
-          actions && 'cursor-grab touch-none select-none active:cursor-grabbing',
-        )}
-      >
-        {clue && <span className="text-body-sm font-medium">{clue.title}</span>}
-        <span className={cn('line-clamp-3 text-caption break-words')}>{clue?.body ?? note}</span>
-      </button>
+      {note !== null && actions ? (
+        <DashboardNoteEditor
+          note={note}
+          autoFocus={actions.isNew}
+          onPick={actions.picking ? onOpen : undefined}
+          onSave={actions.onSaveNote}
+          onPointerDown={actions.onPointerDown}
+          onKeyDown={actions.onKeyDown}
+        />
+      ) : (
+        <button
+          type="button"
+          onPointerDown={actions?.onPointerDown}
+          onKeyDown={actions?.onKeyDown}
+          // 마우스와 터치는 onPointerDown 쪽에서 끌기와 누르기를 구분한다. 키보드로 눌렀을 때만 연다.
+          onClick={(e) => (!actions || e.detail === 0) && onOpen()}
+          className={cn(
+            'flex flex-col gap-1 rounded-md p-3 text-left',
+            actions && 'cursor-grab touch-none select-none active:cursor-grabbing',
+          )}
+        >
+          {clue && <span className="text-body-sm font-medium">{clue.title}</span>}
+          <span
+            className={cn(
+              'text-caption break-words',
+              note === null ? 'line-clamp-3' : 'line-clamp-8 whitespace-pre-line',
+            )}
+          >
+            {clue?.body ?? (note || '빈 포스트잇')}
+          </span>
+        </button>
+      )}
       {actions && (
         <div className="flex items-center justify-between gap-1 px-1.5 pb-1.5">
           <button

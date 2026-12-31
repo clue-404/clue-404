@@ -8,7 +8,7 @@ import { useDiscussion } from '@/hooks/useDiscussion';
 
 /** 고른 사람의 대시보드. 카드를 누르면 크게 보고, 내 것이면 고칠 수 있다. */
 export function ViewedDashboard() {
-  const { viewedId, isMine, dashboard, update, remove, toggleLink } = useDiscussion();
+  const { viewedId, isMine, dashboard, update, remove, toggleLink, newNoteId } = useDiscussion();
   const [openedId, setOpenedId] = useState<string | null>(null);
   // 보고 있던 것이 숨겨지거나 치워지면 창도 닫힌다.
   const opened = dashboard?.items.find((i) => i.id === openedId);
@@ -26,6 +26,7 @@ export function ViewedDashboard() {
           isMine
             ? {
                 onChange: (id, changes) => update.mutate({ id, changes }),
+                newNoteId,
                 onToggleLink: toggleLink,
                 onRemove: (id) => remove.mutate({ id }),
                 savingId:
@@ -51,7 +52,7 @@ export function ViewedDashboard() {
             </div>
           )}
           <p className="text-body whitespace-pre-line text-ink">
-            {opened.clue?.body ?? opened.note}
+            {opened.clue?.body ?? (opened.note || '빈 포스트잇')}
           </p>
           <Button variant="soft" onClick={() => setOpenedId(null)}>
             닫기

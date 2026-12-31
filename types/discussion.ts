@@ -41,7 +41,9 @@ export interface DashboardItem {
   clue: DashboardClue | null;
 }
 
-export type DashboardItemChanges = Partial<Pick<DashboardItem, 'x' | 'y' | 'isPublic'>>;
+export type DashboardItemChanges = Partial<Pick<DashboardItem, 'x' | 'y' | 'isPublic'>> & {
+  note?: string;
+};
 
 export interface DashboardLink {
   fromId: string;

@@ -54,10 +54,12 @@ export function useDiscussionState({ code, roomId, myId }: DiscussionRoom) {
     code,
     myId,
     updateDashboardItem,
-    (d, { id, changes: { x, y } }) => ({
+    (d, { id, changes: { x, y, note } }) => ({
       ...d,
-      // 자리는 바로 옮기고, 공개 범위는 저장된 뒤에만 바꾼다. 저장에 실패했는데 숨겨진 줄 알면 안 된다.
-      items: d.items.map((i) => (i.id === id ? { ...i, x: x ?? i.x, y: y ?? i.y } : i)),
+      // 자리와 글은 바로 옮기고, 공개 범위는 저장된 뒤에만 바꾼다. 저장에 실패했는데 숨겨진 줄 알면 안 된다.
+      items: d.items.map((i) =>
+        i.id === id ? { ...i, x: x ?? i.x, y: y ?? i.y, note: note ?? i.note } : i,
+      ),
     }),
   );
   const remove = useDashboardMutation(code, myId, removeDashboardItem);
@@ -66,6 +68,9 @@ export function useDiscussionState({ code, roomId, myId }: DiscussionRoom) {
   const vote = useDiscussionMutation(voteMoreDiscussion);
   const skip = useDiscussionMutation(voteSkipSpeaker);
   const endTurn = useDiscussionMutation(endMyTurn);
+
+  // 방금 꺼낸 빈 포스트잇. 화면에 나타나면 바로 쓸 수 있게 한다.
+  const [newNoteId, setNewNoteId] = useState<string | null>(null);
 
   const clockOffset = discussion ? Date.parse(discussion.now) - dataUpdatedAt : 0;
   const remaining = useRemainingSeconds(discussion?.endsAt ?? null, clockOffset);
@@ -89,8 +94,13 @@ export function useDiscussionState({ code, roomId, myId }: DiscussionRoom) {
     addItem: (content: { clueId: string } | { note: string }) => {
       // 아직 저장 중인 것의 자리도 피한다.
       const taken = [...(myDashboard?.items ?? []), ...(add.isPending ? [add.variables] : [])];
-      add.mutate({ roomId, ...nextPosition(taken), ...content });
+      const position = nextPosition(taken);
+      if ('clueId' in content) return add.mutate({ roomId, ...position, ...content });
+      const id = crypto.randomUUID();
+      if (!content.note) setNewNoteId(id);
+      add.mutate({ roomId, ...position, id, ...content });
     },
+    newNoteId,
     /** 두 장을 잇는다. 이미 이어져 있으면 끊는다. */
     toggleLink: (a: string, b: string) => {
       const existing = dashboard?.links.find(
