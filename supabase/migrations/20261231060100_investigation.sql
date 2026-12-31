@@ -554,6 +554,8 @@ begin
   return jsonb_build_object(
     'round', v_inv.round,
     'endsAt', v_inv.ends_at,
+    -- 사용자 기기의 시계가 틀려도 남은 시간을 맞게 보여주는 데 쓴다.
+    'now', clock_timestamp(),
     'tokens', v_me.tokens,
     'placeId', v_me.place_id,
     -- 문이 잠긴 것은 밖에서도 보인다. 안에 누가 있는지는 보이지 않는다.
