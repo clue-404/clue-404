@@ -50,6 +50,29 @@
   --shadow-overlay: 0 16px 48px rgba(18, 18, 20, 0.16);
 }
 
+/* 게임 중 화면(조사, 토론)의 색. 테두리 없이 바탕 밝기로 구역을 나누므로 line은 비워 둔다. */
+[data-theme='game'] {
+  color-scheme: dark;
+  --bg: #0d0a09;
+  --surface: #171210;
+  --surface-raised: #231a16;
+  --line: transparent;
+  --line-strong: transparent;
+  --ink: #e4d3ae;
+  --ink-muted: #a88560;
+  --accent: #7a1f33;
+  --on-accent: #e4d3ae;
+  --accent-text: #d08a97;
+  --accent-soft: #561524;
+  --warning: #c8873a;
+  --focus: var(--ink);
+  --portrait: #bfa77c;
+  --paper: #e4d3ae;
+  --on-paper: #241a10;
+  --on-paper-muted: #3a281c;
+  --card-back: #3a281c;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -68,6 +91,12 @@
   --color-success-soft: var(--success-soft);
   --color-focus: var(--focus);
   --color-overlay: var(--overlay);
+  /* 아래 다섯 개는 game 테마에서만 쓴다. */
+  --color-portrait: var(--portrait);
+  --color-paper: var(--paper);
+  --color-on-paper: var(--on-paper);
+  --color-on-paper-muted: var(--on-paper-muted);
+  --color-card-back: var(--card-back);
 
   --font-sans: var(--font-plex-sans-kr), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
