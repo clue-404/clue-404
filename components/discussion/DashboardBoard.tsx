@@ -1,9 +1,9 @@
 'use client';
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import type { DashboardItemChanges } from '@/apis/discussion';
 import { DashboardCard } from '@/components/discussion/DashboardCard';
-import type { Dashboard, DashboardItem } from '@/types';
+import type { Dashboard, DashboardItem, DashboardItemChanges } from '@/types';
+import { cn } from '@/utils/cn';
 
 export interface DashboardBoardProps {
   dashboard: Dashboard;
@@ -13,6 +13,8 @@ export interface DashboardBoardProps {
     /** 두 장을 잇는다. 이미 이어져 있으면 끊는다. */
     onToggleLink: (fromId: string, toId: string) => void;
     onRemove: (id: string) => void;
+    /** 공개 범위를 저장하고 있는 항목 */
+    savingId?: string;
   };
   onOpen: (item: DashboardItem) => void;
   /** 아무것도 없을 때 보여줄 말 */
@@ -125,8 +127,15 @@ export function DashboardBoard({ dashboard, edit, onOpen, empty }: DashboardBoar
         {items.map((item) => (
           <div
             key={item.id}
-            className="absolute -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${item.x}%`, top: `${item.y}%`, zIndex: drag?.id === item.id ? 1 : 0 }}
+            className={cn(
+              'absolute -translate-x-1/2 -translate-y-1/2 focus-within:z-1 hover:z-1',
+              drag?.id === item.id && 'z-1',
+            )}
+            // 화면이 좁아도 카드가 판 밖으로 잘리지 않게 한다. 카드 너비는 176px이다.
+            style={{
+              left: `clamp(88px, ${item.x}%, calc(100% - 88px))`,
+              top: `clamp(56px, ${item.y}%, calc(100% - 56px))`,
+            }}
           >
             <DashboardCard
               item={item}
@@ -134,6 +143,7 @@ export function DashboardBoard({ dashboard, edit, onOpen, empty }: DashboardBoar
               actions={
                 edit && {
                   linking: linkFrom === item.id,
+                  saving: edit.savingId === item.id,
                   onPointerDown: (e) => startDrag(e, item),
                   onKeyDown: (e) => moveByKey(e, item),
                   onToggleVisibility: () => edit.onChange(item.id, { isPublic: !item.isPublic }),

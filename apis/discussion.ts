@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
-import type { Dashboard, DashboardItem, DashboardLink, Database, Discussion } from '@/types';
+import type { Dashboard, DashboardItemChanges, DashboardLink, Database, Discussion } from '@/types';
 
 type Client = SupabaseClient<Database>;
 
@@ -54,8 +54,6 @@ export async function addDashboardItem({
     });
   if (error) throw error;
 }
-
-export type DashboardItemChanges = Partial<Pick<DashboardItem, 'x' | 'y' | 'isPublic'>>;
 
 export async function updateDashboardItem({
   id,

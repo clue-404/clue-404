@@ -8,6 +8,8 @@ export interface DashboardCardProps {
   actions?: {
     /** 선을 이으려고 먼저 고른 카드인지 */
     linking: boolean;
+    /** 공개 범위를 저장하는 중인지. 저장된 뒤에만 표시가 바뀐다. */
+    saving: boolean;
     onPointerDown: (e: PointerEvent<HTMLElement>) => void;
     onKeyDown: (e: KeyboardEvent<HTMLElement>) => void;
     onToggleVisibility: () => void;
@@ -49,10 +51,11 @@ export function DashboardCard({ item, actions, onOpen }: DashboardCardProps) {
           <button
             type="button"
             aria-pressed={isPublic}
+            disabled={actions.saving}
             onClick={actions.onToggleVisibility}
             className={cn(actionStyles, 'font-medium')}
           >
-            {isPublic ? '모두에게 보임' : '나만 보임'}
+            {actions.saving ? '바꾸는 중' : isPublic ? '모두에게 보임' : '나만 보임'}
           </button>
           <span className="flex">
             <button type="button" onClick={actions.onLink} className={actionStyles}>
