@@ -81,7 +81,7 @@ export function Notebook({ code, roomId, myId, phase, onPlace }: NotebookProps) 
           저장하지 못했어요. 잠시 후 다시 시도해요
         </p>
       )}
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3">
         {sections.map(({ id, name }) => (
           <NotebookSection
             key={id ?? 'etc'}
