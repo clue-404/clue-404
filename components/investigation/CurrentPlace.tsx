@@ -1,0 +1,77 @@
+'use client';
+
+import { FloorPlan } from '@/components/investigation/FloorPlan';
+import { OpenableClue } from '@/components/investigation/OpenableClue';
+import { PersonSeat } from '@/components/investigation/PersonSeat';
+import { PlaceScene } from '@/components/investigation/PlaceScene';
+import { TokenClueTile } from '@/components/investigation/TokenClueTile';
+import { useInvestigation } from '@/hooks/useInvestigation';
+
+/** 지금 있는 곳. 중앙홀이면 도면을, 방이면 방 안과 놓인 단서를 보여준다. */
+export function CurrentPlace() {
+  const { code, myId, game, here, disabled, nameOf, move, draw } = useInvestigation();
+
+  if (here.isHall) {
+    return (
+      <FloorPlan
+        places={game.places}
+        imagePath={game.planImagePath}
+        disabled={disabled}
+        onEnter={(placeId) => move.mutate({ code, placeId })}
+      >
+        <ul className="flex flex-1 flex-wrap content-center justify-center gap-x-2 gap-y-1">
+          {game.people.map((p) => (
+            <li key={p.userId}>
+              <PersonSeat
+                name={p.userId === myId ? '나' : p.nickname}
+                isMe={p.userId === myId}
+                tradingWith={p.tradingWith ? nameOf(p.tradingWith) : undefined}
+              />
+            </li>
+          ))}
+        </ul>
+      </FloorPlan>
+    );
+  }
+
+  return (
+    <>
+      <PlaceScene />
+      <div className="flex flex-wrap gap-8">
+        <section className="flex flex-col gap-3">
+          <h2 className="text-body font-medium">공용 단서</h2>
+          <div className="flex flex-wrap gap-2">
+            {game.sharedClues.map((clue) => (
+              <OpenableClue key={clue.id} clue={clue} />
+            ))}
+            {game.sharedClues.length === 0 && (
+              <p className="text-body-sm text-ink-muted">눈에 띄는 것이 없어요.</p>
+            )}
+          </div>
+        </section>
+        <section className="flex flex-col gap-3">
+          <h2 className="text-body font-medium">토큰 단서</h2>
+          <div className="flex flex-wrap gap-2">
+            {game.tokenClues.map((clue) => (
+              <TokenClueTile
+                key={clue.id}
+                clue={clue}
+                canDraw={game.drawsLeft > 0}
+                disabled={disabled}
+                onDraw={() => draw.mutate({ code, clueId: clue.id })}
+              />
+            ))}
+            {game.tokenClues.length === 0 && (
+              <p className="text-body-sm text-ink-muted">뽑을 카드가 없어요.</p>
+            )}
+          </div>
+          {game.tokenClues.length > 0 && game.drawsLeft === 0 && (
+            <p className="text-body-sm text-ink-muted">
+              이번 조사에서는 이곳의 카드를 더 뽑을 수 없어요.
+            </p>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}

@@ -1,31 +1,30 @@
+'use client';
+
 import Image from 'next/image';
+import { useState } from 'react';
 import { Button } from '@/components/common';
-import type { InvestigationPlace } from '@/types';
+import { LeavePlaceModal } from '@/components/investigation/LeavePlaceModal';
+import { useInvestigation } from '@/hooks/useInvestigation';
 import { formatSeconds } from '@/utils/time';
 
-export interface PlaceSceneProps {
-  place: InvestigationPlace;
-  /** 문이 잠겨 있으면 풀리기까지 남은 시간(초) */
-  lockRemaining: number | null;
-  disabled: boolean;
-  onLeave: () => void;
-  onLock: () => void;
-  onUnlock: () => void;
-}
-
 /** 방 안의 모습과 문 */
-export function PlaceScene({
-  place,
-  lockRemaining,
-  disabled,
-  onLeave,
-  onLock,
-  onUnlock,
-}: PlaceSceneProps) {
+export function PlaceScene() {
+  const {
+    code,
+    here: place,
+    lockRemaining,
+    lockableIn,
+    disabled,
+    lock,
+    unlock,
+  } = useInvestigation();
+  const [leaving, setLeaving] = useState(false);
+  const coolingDown = place.lockableAt !== null && lockableIn !== 0;
+
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center gap-4">
-        <Button size="sm" variant="soft" disabled={disabled} onClick={onLeave}>
+        <Button size="sm" variant="soft" disabled={disabled} onClick={() => setLeaving(true)}>
           중앙홀로 나가기
         </Button>
         <h2 className="text-heading">{place.name}</h2>
@@ -35,14 +34,31 @@ export function PlaceScene({
               <span className="text-caption text-warning">
                 문 잠김 {lockRemaining !== null && formatSeconds(lockRemaining)}
               </span>
-              <Button size="sm" variant="soft" disabled={disabled} onClick={onUnlock}>
+              <Button
+                size="sm"
+                variant="soft"
+                disabled={disabled}
+                onClick={() => unlock.mutate({ code })}
+              >
                 문 열기
               </Button>
             </>
           ) : (
-            <Button size="sm" variant="soft" disabled={disabled} onClick={onLock}>
-              문 잠그기
-            </Button>
+            <>
+              {coolingDown && lockableIn !== null && (
+                <span className="text-caption text-ink-muted">
+                  {lockableIn}초 뒤에 다시 잠글 수 있어요
+                </span>
+              )}
+              <Button
+                size="sm"
+                variant="soft"
+                disabled={disabled || coolingDown}
+                onClick={() => lock.mutate({ code })}
+              >
+                문 잠그기
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -62,6 +78,7 @@ export function PlaceScene({
           </span>
         )}
       </div>
+      {leaving && <LeavePlaceModal onClose={() => setLeaving(false)} />}
     </section>
   );
 }

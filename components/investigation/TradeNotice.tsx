@@ -1,14 +1,8 @@
-import { Button } from '@/components/common';
-import type { Trade } from '@/types';
+'use client';
 
-export interface TradeNoticeProps {
-  trade: Trade;
-  /** 내가 보낸 제안인지 */
-  sent: boolean;
-  partnerName: string;
-  disabled: boolean;
-  onAnswer: (accept: boolean) => void;
-}
+import { Button } from '@/components/common';
+import { useInvestigation } from '@/hooks/useInvestigation';
+import type { Trade } from '@/types';
 
 function describe(clues: Trade['giveClues'], tokens: number) {
   const parts = clues.map((c) => `'${c.title}'`);
@@ -17,7 +11,14 @@ function describe(clues: Trade['giveClues'], tokens: number) {
 }
 
 /** 답을 기다리는 거래. 받은 사람은 답하고, 보낸 사람은 거둘 수 있다. */
-export function TradeNotice({ trade, sent, partnerName, disabled, onAnswer }: TradeNoticeProps) {
+export function TradeNotice() {
+  const { code, myId, game, disabled, nameOf, answer } = useInvestigation();
+  const { trade } = game;
+  if (!trade) return null;
+
+  const sent = trade.fromUserId === myId;
+  const partnerName = nameOf(sent ? trade.toUserId : trade.fromUserId);
+  const onAnswer = (accept: boolean) => answer.mutate({ code, tradeId: trade.id, accept });
   // give와 take는 제안한 사람 기준이다. 보는 사람 기준으로 바꿔서 보여준다.
   const give = describe(trade.giveClues, trade.giveTokens);
   const take = describe(trade.takeClues, trade.takeTokens);
