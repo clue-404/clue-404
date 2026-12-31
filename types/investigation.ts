@@ -71,7 +71,8 @@ export interface Investigation {
   tokenClues: TokenClue[];
   /** 이번 조사에서 이 장소의 카드를 더 뽑을 수 있는 수 */
   drawsLeft: number;
-  myClues: Clue[];
+  /** 내가 가진 카드. isShared면 누구나 가질 수 있는 공용 단서라 거래하지 않는다. */
+  myClues: (Clue & { isShared: boolean })[];
   /** 이번 조사에서 다른 사람이 나에게 보여준 카드. tradable이 false면 그 사람이 이미 넘긴 카드다. */
   shownToMe: (Clue & { shownBy: string; tradable: boolean })[];
   trade: Trade | null;

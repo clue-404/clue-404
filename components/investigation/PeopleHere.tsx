@@ -85,7 +85,7 @@ export function PeopleHere() {
       {modal?.type === 'trade' && partner && (
         <TradeModal
           partnerName={partner.nickname}
-          myClues={game.myClues}
+          myClues={game.myClues.filter((c) => !c.isShared)}
           myTokens={game.tokens}
           partnerClues={game.shownToMe.filter((c) => c.tradable && c.shownBy === partner.userId)}
           pending={disabled}

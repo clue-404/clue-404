@@ -40,15 +40,26 @@ create table public.room_clues (
 
 create index room_clues_owner_idx on public.room_clues (room_id, owner_id);
 
+-- 공용 단서를 가져간 기록. 단서는 방에 그대로 남아 누구나 한 장씩 가질 수 있다.
+-- 누구나 가질 수 있으므로 거래하지 않는다.
+create table public.shared_clue_copies (
+  room_id uuid not null,
+  clue_id text not null,
+  user_id uuid not null,
+  taken_round int not null,
+  primary key (room_id, user_id, clue_id),
+  foreign key (room_id, user_id)
+    references public.room_players (room_id, user_id) on delete cascade
+);
+
 -- 카드를 넘기지 않고 보여준 기록
 create table public.clue_showings (
-  room_id uuid not null,
+  room_id uuid not null references public.rooms (id) on delete cascade,
   clue_id text not null,
   viewer_id uuid not null,
   shown_by uuid not null,
   round int not null,
-  primary key (room_id, clue_id, viewer_id),
-  foreign key (room_id, clue_id) references public.room_clues (room_id, clue_id) on delete cascade
+  primary key (room_id, clue_id, viewer_id)
 );
 
 -- 문이 풀려도 행은 남는다. locked_until이 지났으면 문이 풀린 시각이다.
@@ -77,12 +88,13 @@ create index trades_room_idx on public.trades (room_id);
 alter table public.investigations enable row level security;
 alter table public.investigation_players enable row level security;
 alter table public.room_clues enable row level security;
+alter table public.shared_clue_copies enable row level security;
 alter table public.clue_showings enable row level security;
 alter table public.place_locks enable row level security;
 alter table public.trades enable row level security;
 
 revoke all on public.investigations, public.investigation_players, public.room_clues,
-  public.clue_showings, public.place_locks, public.trades
+  public.shared_clue_copies, public.clue_showings, public.place_locks, public.trades
   from anon, authenticated;
 
 -- 안에서만 쓰는 함수 ----------------------------------------------------------
@@ -124,6 +136,21 @@ immutable
 set search_path = ''
 as $$
   select interval '30 seconds';
+$$;
+
+-- 한 사람이 가진 카드 전부. 가져간 공용 단서와 토큰을 내고 얻은 카드를 합친다.
+create function public.player_clues(p_room_id uuid, p_user_id uuid)
+returns table (clue_id text, taken_round int)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select c.clue_id, c.drawn_round from public.room_clues c
+    where c.room_id = p_room_id and c.owner_id = p_user_id
+  union all
+  select s.clue_id, s.taken_round from public.shared_clue_copies s
+    where s.room_id = p_room_id and s.user_id = p_user_id;
 $$;
 
 -- 지금 조사 중인 참가자인지 검사하고 방을 잠근다.
@@ -318,6 +345,33 @@ $$;
 
 -- 단서 ----------------------------------------------------------------------
 
+-- 지금 있는 장소의 공용 단서를 한 장 가져간다. 토큰이 들지 않고 단서는 방에 그대로 남는다.
+create function public.take_shared_clue(p_code text, p_clue_id text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v record;
+begin
+  v := public.lock_investigation(p_code);
+
+  if not exists (
+    select 1 from public.scenario_clues
+    where scenario_id = v.scenario_id and id = p_clue_id and place_id = v.place_id
+      and kind = 'shared' and (round is null or round = v.round)
+  ) then
+    raise exception 'clue_not_found';
+  end if;
+
+  -- 두 번 눌러도 한 장만 가진다. 남의 화면은 바뀌지 않으므로 알리지 않는다.
+  insert into public.shared_clue_copies (room_id, clue_id, user_id, taken_round)
+  values (v.room_id, p_clue_id, auth.uid(), v.round)
+  on conflict do nothing;
+end;
+$$;
+
 create function public.draw_clue(p_code text, p_clue_id text)
 returns void
 language plpgsql
@@ -384,8 +438,7 @@ begin
   v := public.lock_investigation(p_code);
 
   if not exists (
-    select 1 from public.room_clues
-    where room_id = v.room_id and clue_id = p_clue_id and owner_id = v_user_id
+    select 1 from public.player_clues(v.room_id, v_user_id) where clue_id = p_clue_id
   ) then
     raise exception 'clue_not_owned';
   end if;
@@ -635,11 +688,11 @@ begin
     ),
     'myClues', (
       select coalesce(jsonb_agg(jsonb_build_object(
-        'id', c.id, 'title', c.title, 'body', c.body, 'imagePath', c.image_path
-      ) order by rc.drawn_round, c.sort_order, c.id), '[]'::jsonb)
-      from public.room_clues rc
-      join public.scenario_clues c on c.scenario_id = v_room.scenario_id and c.id = rc.clue_id
-      where rc.room_id = v_room.id and rc.owner_id = v_user_id
+        'id', c.id, 'title', c.title, 'body', c.body, 'imagePath', c.image_path,
+        'isShared', c.kind = 'shared'
+      ) order by pc.taken_round, c.sort_order, c.id), '[]'::jsonb)
+      from public.player_clues(v_room.id, v_user_id) pc
+      join public.scenario_clues c on c.scenario_id = v_room.scenario_id and c.id = pc.clue_id
     ),
     'shownToMe', (
       select coalesce(jsonb_agg(jsonb_build_object(
@@ -689,6 +742,7 @@ revoke execute on function
   public.notify_investigation_changed(uuid),
   public.scenario_rules_of(text),
   public.lock_cooldown(),
+  public.player_clues(uuid, uuid),
   public.lock_investigation(text),
   public.start_investigation(uuid, int)
   from public, anon, authenticated;
@@ -697,6 +751,7 @@ revoke execute on function
   public.move_to_place(text, text),
   public.lock_place(text),
   public.unlock_place(text),
+  public.take_shared_clue(text, text),
   public.draw_clue(text, text),
   public.show_clue(text, text, uuid),
   public.propose_trade(text, uuid, text[], int, text[], int),
@@ -708,6 +763,7 @@ grant execute on function
   public.move_to_place(text, text),
   public.lock_place(text),
   public.unlock_place(text),
+  public.take_shared_clue(text, text),
   public.draw_clue(text, text),
   public.show_clue(text, text, uuid),
   public.propose_trade(text, uuid, text[], int, text[], int),

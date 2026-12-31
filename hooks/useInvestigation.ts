@@ -7,6 +7,7 @@ import {
   moveToPlace,
   proposeTrade,
   showClue,
+  takeSharedClue,
   unlockPlace,
 } from '@/apis/investigation';
 import { useInvestigationMutation } from '@/hooks/useInvestigationMutation';
@@ -28,6 +29,7 @@ export function useInvestigationState({ code, roomId, myId }: InvestigationRoom)
   const move = useInvestigationMutation(moveToPlace);
   const lock = useInvestigationMutation(lockPlace);
   const unlock = useInvestigationMutation(unlockPlace);
+  const take = useInvestigationMutation(takeSharedClue);
   const draw = useInvestigationMutation(drawClue);
   const show = useInvestigationMutation(showClue);
   const propose = useInvestigationMutation(proposeTrade);
@@ -42,7 +44,7 @@ export function useInvestigationState({ code, roomId, myId }: InvestigationRoom)
   if (!game || !here) return null;
 
   const closed = remaining === 0;
-  const actions = [move, lock, unlock, draw, show, propose, answer];
+  const actions = [move, lock, unlock, take, draw, show, propose, answer];
   // 가장 최근에 한 행동이 실패했을 때만 이유를 보여준다.
   const latest = actions.reduce((a, b) => (b.submittedAt > a.submittedAt ? b : a));
   const errorOf = (failed: boolean) =>
@@ -68,6 +70,7 @@ export function useInvestigationState({ code, roomId, myId }: InvestigationRoom)
     move,
     lock,
     unlock,
+    take,
     draw,
     show,
     propose,

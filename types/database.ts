@@ -177,6 +177,7 @@ export type Database = {
         Args: { p_clue_id: string; p_code: string; p_to_user_id: string };
         Returns: undefined;
       };
+      take_shared_clue: { Args: { p_clue_id: string; p_code: string }; Returns: undefined };
       unlock_place: { Args: { p_code: string }; Returns: undefined };
     };
     Enums: {

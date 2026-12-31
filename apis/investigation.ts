@@ -52,6 +52,15 @@ export async function unlockPlace({ code }: { code: string }) {
   if (error) throw error;
 }
 
+/** 공용 단서를 한 장 가져간다. 방에 그대로 남아 다른 사람도 가져갈 수 있다. */
+export async function takeSharedClue({ code, clueId }: { code: string; clueId: string }) {
+  const { error } = await createClient().rpc('take_shared_clue', {
+    p_code: code,
+    p_clue_id: clueId,
+  });
+  if (error) throw error;
+}
+
 /** 토큰을 내고 단서를 가져간다. */
 export async function drawClue({ code, clueId }: { code: string; clueId: string }) {
   const { error } = await createClient().rpc('draw_clue', { p_code: code, p_clue_id: clueId });

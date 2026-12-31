@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/common';
 import { FloorPlan } from '@/components/investigation/FloorPlan';
 import { OpenableClue } from '@/components/investigation/OpenableClue';
 import { PersonSeat } from '@/components/investigation/PersonSeat';
@@ -9,7 +10,7 @@ import { useInvestigation } from '@/hooks/useInvestigation';
 
 /** 지금 있는 곳. 중앙홀이면 도면을, 방이면 방 안과 놓인 단서를 보여준다. */
 export function CurrentPlace() {
-  const { code, myId, game, here, disabled, nameOf, move, draw } = useInvestigation();
+  const { code, myId, game, here, disabled, nameOf, move, take, draw } = useInvestigation();
 
   if (here.isHall) {
     return (
@@ -41,13 +42,30 @@ export function CurrentPlace() {
         <section className="flex flex-col gap-3">
           <h2 className="text-body font-medium">공용 단서</h2>
           <div className="flex flex-wrap gap-2">
-            {game.sharedClues.map((clue) => (
-              <OpenableClue key={clue.id} clue={clue} />
-            ))}
+            {game.sharedClues.map((clue) => {
+              const taken = game.myClues.some((c) => c.id === clue.id);
+              return (
+                <div key={clue.id} className="flex flex-col gap-2">
+                  <OpenableClue clue={clue} />
+                  <Button
+                    size="sm"
+                    variant="soft"
+                    aria-label={`${clue.title} ${taken ? '가져감' : '가져가기'}`}
+                    disabled={disabled || taken}
+                    onClick={() => take.mutate({ code, clueId: clue.id })}
+                  >
+                    {taken ? '가져감' : '가져가기'}
+                  </Button>
+                </div>
+              );
+            })}
             {game.sharedClues.length === 0 && (
               <p className="text-body-sm text-ink-muted">눈에 띄는 것이 없어요.</p>
             )}
           </div>
+          {game.sharedClues.length > 0 && (
+            <p className="text-body-sm text-ink-muted">누구나 한 장씩 가져갈 수 있어요.</p>
+          )}
         </section>
         <section className="flex flex-col gap-3">
           <h2 className="text-body font-medium">토큰 단서</h2>

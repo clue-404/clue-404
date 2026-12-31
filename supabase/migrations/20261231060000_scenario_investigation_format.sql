@@ -45,7 +45,7 @@ create table public.scenario_places (
 create unique index scenario_places_one_hall_key
   on public.scenario_places (scenario_id) where is_hall;
 
--- 단서. shared는 그 장소에 있는 누구나 보고 그대로 남는다. token은 토큰을 낸 한 사람이 가져간다.
+-- 단서. shared는 누구나 한 장씩 가져갈 수 있고 방에 그대로 남는다. token은 토큰을 낸 한 사람이 가져간다.
 create table public.scenario_clues (
   scenario_id text not null,
   id text not null,

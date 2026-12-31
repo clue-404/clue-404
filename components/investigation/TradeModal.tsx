@@ -51,7 +51,9 @@ export function TradeModal({
           onTokensChange={(tokens) => setGive({ ...give, tokens })}
         >
           {myClues.length === 0 && (
-            <p className="text-body-sm text-ink-muted">아직 가진 카드가 없어요.</p>
+            <p className="text-body-sm text-ink-muted">
+              거래할 카드가 없어요. 공용 단서는 누구나 가질 수 있어 거래하지 않아요.
+            </p>
           )}
           {myClues.map((clue) => (
             <ClueTile
