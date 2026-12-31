@@ -3,14 +3,26 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { getDashboard, getDiscussion } from '@/apis/discussion';
 import { getRoom, getRoomPlayers } from '@/apis/rooms';
+import { ButtonLink } from '@/components/common';
+import { DashboardTitle } from '@/components/discussion/DashboardTitle';
+import { DashboardTray } from '@/components/discussion/DashboardTray';
+import { DiscussionBar } from '@/components/discussion/DiscussionBar';
+import { DiscussionMessage } from '@/components/discussion/DiscussionMessage';
+import { DiscussionNotebook } from '@/components/discussion/DiscussionNotebook';
+import { DiscussionProvider } from '@/components/discussion/DiscussionProvider';
+import { EndTurnButton } from '@/components/discussion/EndTurnButton';
+import { MoreDiscussionVote } from '@/components/discussion/MoreDiscussionVote';
+import { MyDashboardButton } from '@/components/discussion/MyDashboardButton';
+import { SkipSpeakerVote } from '@/components/discussion/SkipSpeakerVote';
+import { SpeakerList } from '@/components/discussion/SpeakerList';
+import { ViewedDashboard } from '@/components/discussion/ViewedDashboard';
 import { GameTheme } from '@/components/layout/GameTheme';
-import { DiscussionPanel } from '@/components/discussion/DiscussionPanel';
 import { dashboardQueryKey } from '@/hooks/useDashboardQuery';
 import { discussionQueryKey } from '@/hooks/useDiscussionQuery';
 import { roomPlayersQueryKey } from '@/hooks/useRoomPlayersQuery';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import { createClient } from '@/lib/supabase/server';
-import { parseRound } from '@/utils/game';
+import { getPhase, parseRound, phaseHref } from '@/utils/game';
 
 export const metadata: Metadata = { title: '토론' };
 
@@ -21,6 +33,7 @@ export default async function DiscussionPage({
   const code = rawCode.toUpperCase();
   const round = parseRound(rawRound);
   if (!round) notFound();
+  const { phase, next } = getPhase(`discussion-${round}`);
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
@@ -48,7 +61,38 @@ export default async function DiscussionPage({
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <GameTheme>
-        <DiscussionPanel code={code} roomId={room.id} myId={myId} round={round} />
+        <DiscussionProvider code={code} roomId={room.id} myId={myId} round={round}>
+          <DiscussionBar label={phase.label} />
+          <div className="flex flex-1 md:gap-4 md:py-5 md:pr-4 xl:gap-6 xl:pr-6">
+            <main className="flex flex-1 flex-col gap-4 px-6 py-5 md:min-w-0 md:py-0 md:pr-0">
+              <SpeakerList />
+              <SkipSpeakerVote />
+              <MoreDiscussionVote />
+              <div className="flex min-h-8 items-center gap-4">
+                <DashboardTitle />
+                <div className="ml-auto flex gap-2">
+                  <EndTurnButton />
+                  <MyDashboardButton />
+                  {/* TODO: 단계 넘기기가 DB와 연결되면 자동으로 이동하고 이 링크는 지운다. */}
+                  {next && (
+                    <ButtonLink href={phaseHref(code, next)} size="sm" variant="ghost">
+                      다음: {next.label}
+                    </ButtonLink>
+                  )}
+                </div>
+              </div>
+              <ViewedDashboard />
+              <DiscussionMessage />
+              <DashboardTray />
+            </main>
+            <DiscussionNotebook
+              code={code}
+              roomId={room.id}
+              myId={myId}
+              phase={`discussion-${round}`}
+            />
+          </div>
+        </DiscussionProvider>
       </GameTheme>
     </HydrationBoundary>
   );

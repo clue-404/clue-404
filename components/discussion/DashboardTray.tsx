@@ -2,30 +2,22 @@
 
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/common';
-import type { DashboardClue } from '@/types';
+import { useDiscussion } from '@/hooks/useDiscussion';
 
 const NOTE_MAX_LENGTH = 200;
 
-export interface DashboardTrayProps {
-  unplacedClues: DashboardClue[];
-  disabled: boolean;
-  onAddClue: (clueId: string) => void;
-  onAddNote: (note: string) => void;
-}
-
 /** 내 대시보드 아래에서 카드를 올리고 메모를 쓰는 곳 */
-export function DashboardTray({
-  unplacedClues,
-  disabled,
-  onAddClue,
-  onAddNote,
-}: DashboardTrayProps) {
+export function DashboardTray() {
+  const { isMine, dashboard, add, addItem } = useDiscussion();
   const [note, setNote] = useState('');
+  const disabled = add.isPending;
+  const unplacedClues = dashboard?.unplacedClues;
+  if (!isMine || !unplacedClues) return null;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!note.trim()) return;
-    onAddNote(note.trim());
+    addItem({ note: note.trim() });
     setNote('');
   };
 
@@ -43,7 +35,7 @@ export function DashboardTray({
               size="sm"
               variant="soft"
               disabled={disabled}
-              onClick={() => onAddClue(c.id)}
+              onClick={() => addItem({ clueId: c.id })}
             >
               {c.title}
             </Button>

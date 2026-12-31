@@ -1,14 +1,15 @@
-import { Button } from '@/components/common';
-import type { Discussion } from '@/types';
+'use client';
 
-export interface MoreDiscussionVoteProps {
-  discussion: Discussion;
-  disabled: boolean;
-  onVote: (agree: boolean) => void;
-}
+import { Button } from '@/components/common';
+import { useDiscussion } from '@/hooks/useDiscussion';
 
 /** 모두 발언한 뒤 한 바퀴 더 할지 정하는 투표 */
-export function MoreDiscussionVote({ discussion, disabled, onVote }: MoreDiscussionVoteProps) {
+export function MoreDiscussionVote() {
+  const { code, discussion, vote } = useDiscussion();
+  if (discussion.stage !== 'voting') return null;
+
+  const disabled = vote.isPending;
+  const onVote = (agree: boolean) => vote.mutate({ code, agree });
   const { agreeCount, disagreeCount, neededCount, myVote } = discussion;
   return (
     <section className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg bg-accent-soft px-5 py-4">

@@ -6,21 +6,23 @@ import { Button } from '@/components/common';
 import { NotebookSection } from '@/components/notebook/NotebookSection';
 import { useNotesMutation } from '@/hooks/useNotesMutation';
 import { useNotesQuery } from '@/hooks/useNotesQuery';
+import { useRoomPlayersQuery } from '@/hooks/useRoomPlayersQuery';
 import type { NotePhase } from '@/types';
 
 export interface NotebookProps {
+  code: string;
   roomId: string;
+  myId: string;
   /** 지금 단계. 새로 적는 줄에 같이 남는다. */
   phase: NotePhase;
-  /** 나를 뺀 다른 사람들 */
-  people: { id: string; name: string }[];
   /** 한 줄을 내 대시보드에 올린다. 올릴 수 없는 단계에서는 비운다. */
   onPlace?: (body: string) => void;
 }
 
 /** 인물 수첩. 조사부터 토론까지 나만 보면서 적는다. 닫을 때까지 열려 있다. */
-export function Notebook({ roomId, phase, people, onPlace }: NotebookProps) {
+export function Notebook({ code, roomId, myId, phase, onPlace }: NotebookProps) {
   const [open, setOpen] = useState(false);
+  const { data: players = [] } = useRoomPlayersQuery(code, roomId);
   const { data: notes = [], isError } = useNotesQuery(roomId);
   const add = useNotesMutation(roomId, addNote);
   const update = useNotesMutation(roomId, updateNote);
@@ -55,7 +57,10 @@ export function Notebook({ roomId, phase, people, onPlace }: NotebookProps) {
     );
   }
 
-  const sections = [...people, { id: null, name: '기타' }];
+  const sections = [
+    ...players.filter((p) => p.user_id !== myId).map((p) => ({ id: p.user_id, name: p.nickname })),
+    { id: null, name: '기타' },
+  ];
   return (
     <aside
       aria-label="수첩"
