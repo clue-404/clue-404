@@ -23,6 +23,65 @@ export type Database = {
   };
   public: {
     Tables: {
+      dashboard_items: {
+        Row: {
+          clue_id: string | null;
+          created_at: string;
+          id: string;
+          is_public: boolean;
+          note: string | null;
+          room_id: string;
+          user_id: string;
+          x: number;
+          y: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          clue_id?: string | null;
+          created_at?: string;
+          id?: string;
+          is_public?: boolean;
+          note?: string | null;
+          room_id: string;
+          user_id?: string;
+          x: number;
+          y: number;
+        };
+        Update: {
+          clue_id?: string | null;
+          created_at?: string;
+          id?: string;
+          is_public?: boolean;
+          note?: string | null;
+          room_id?: string;
+          user_id?: string;
+          x?: number;
+          y?: number;
+        };
+        Relationships: [];
+      };
+      dashboard_links: {
+        Row: {
+          from_id: string;
+          room_id: string;
+          to_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          from_id: string;
+          room_id: string;
+          to_id: string;
+          user_id?: string;
+        };
+        Update: {
+          from_id?: string;
+          room_id?: string;
+          to_id?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       room_players: {
         Row: {
           is_host: boolean;
@@ -117,9 +176,12 @@ export type Database = {
     };
     Functions: {
       create_room: { Args: { p_scenario_id: string }; Returns: string };
+      get_dashboard: { Args: { p_code: string; p_user_id: string }; Returns: Json };
+      get_discussion: { Args: { p_code: string }; Returns: Json };
       is_room_member: { Args: { p_room_id: string }; Returns: boolean };
       join_room: { Args: { p_code: string; p_nickname: string }; Returns: string };
       leave_room: { Args: { p_code: string }; Returns: undefined };
+      vote_more_discussion: { Args: { p_agree: boolean; p_code: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

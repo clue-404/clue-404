@@ -1,11 +1,15 @@
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { Card, ClueCard } from '@/components/common';
-import { CharacterNotes } from '@/components/discussion/CharacterNotes';
-import { GameHeader } from '@/components/layout/GameHeader';
+import { notFound, redirect } from 'next/navigation';
+import { getDashboard, getDiscussion } from '@/apis/discussion';
+import { getRoom, getRoomPlayers } from '@/apis/rooms';
+import { DiscussionPanel } from '@/components/discussion/DiscussionPanel';
+import { dashboardQueryKey } from '@/hooks/useDashboardQuery';
+import { discussionQueryKey } from '@/hooks/useDiscussionQuery';
+import { roomPlayersQueryKey } from '@/hooks/useRoomPlayersQuery';
+import { getQueryClient } from '@/lib/react-query/getQueryClient';
+import { createClient } from '@/lib/supabase/server';
 import { parseRound } from '@/utils/game';
-import { roundInfo, sharedBoard } from '@/mocks/game';
-import { mockParticipants, mockScenario } from '@/mocks/lobby';
 
 export const metadata: Metadata = { title: '토론' };
 
@@ -17,58 +21,32 @@ export default async function DiscussionPage({
   const round = parseRound(rawRound);
   if (!round) notFound();
 
-  const playerOf = (characterId: string) =>
-    mockParticipants.find((p) => p.characterId === characterId)?.nickname;
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  const myId = auth?.claims.sub;
+  const room = myId ? await getRoom(supabase, code) : null;
+  // 참가하지 않은 사람은 대기실에서 닉네임을 정하고 들어온다.
+  if (!myId || !room) redirect(`/rooms/${code}`);
+
+  const queryClient = getQueryClient();
+  await Promise.all([
+    queryClient.prefetchQuery({
+      queryKey: discussionQueryKey(code),
+      queryFn: () => getDiscussion(supabase, code),
+    }),
+    queryClient.prefetchQuery({
+      queryKey: dashboardQueryKey(code, myId),
+      queryFn: () => getDashboard(supabase, code, myId),
+    }),
+    queryClient.prefetchQuery({
+      queryKey: roomPlayersQueryKey(code),
+      queryFn: () => getRoomPlayers(supabase, room.id),
+    }),
+  ]);
 
   return (
-    <>
-      <GameHeader code={code} phase={round === 1 ? 'discussion-1' : 'discussion-2'} />
-      <main className="mx-auto grid w-full max-w-5xl gap-8 px-6 py-12 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="flex flex-col gap-10">
-          <section className="flex flex-col gap-2">
-            <p className="text-caption text-ink-muted">{round}턴 상황</p>
-            <p className="text-body text-ink">{roundInfo[round].story}</p>
-          </section>
-
-          <section className="flex flex-col gap-4">
-            <div className="flex items-baseline justify-between gap-4">
-              <h2 className="text-heading">공유 카드판</h2>
-              <p className="text-caption text-ink-muted">모두에게 공개된 카드</p>
-            </div>
-            {/* TODO: 서버 연동 후 공유 카드판을 실시간으로 받아온다. */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              {sharedBoard.map((c) => (
-                <ClueCard key={c.id} code={c.code} title={c.title} visibility="public">
-                  {c.body}
-                  <span className="mt-2 block text-caption">올린 사람 · {c.sharedBy}</span>
-                </ClueCard>
-              ))}
-            </div>
-          </section>
-
-          <section className="flex flex-col gap-4">
-            <h2 className="text-heading">인물 정리 노트</h2>
-            <CharacterNotes characters={mockScenario.characters} />
-          </section>
-        </div>
-
-        <aside>
-          <Card className="flex flex-col p-5">
-            <h2 className="text-heading">용의자</h2>
-            <ul className="mt-2 divide-y divide-line">
-              {mockScenario.characters.map((c) => (
-                <li key={c.id} className="flex flex-col py-3">
-                  <span className="text-body-sm font-medium text-ink">{c.name}</span>
-                  <span className="text-caption text-ink-muted">
-                    {c.role}
-                    {playerOf(c.id) && ` · ${playerOf(c.id)}`}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </aside>
-      </main>
-    </>
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <DiscussionPanel code={code} roomId={room.id} myId={myId} round={round} />
+    </HydrationBoundary>
   );
 }
