@@ -236,19 +236,14 @@ begin
   delete from public.trades
     where room_id = v.room_id and v_user_id in (from_user_id, to_user_id);
 
-  -- 혼자 남거나 비면 문이 풀린다.
-  if (
-    select count(*) from public.investigation_players
-    where room_id = v.room_id and place_id = v.place_id
-  ) < 2 then
-    delete from public.place_locks where room_id = v.room_id and place_id = v.place_id;
-  end if;
+  -- 문을 열고 나가므로 안에 남은 사람이 있어도 잠금이 풀린다.
+  delete from public.place_locks where room_id = v.room_id and place_id = v.place_id;
 
   perform public.notify_investigation_changed(v.room_id);
 end;
 $$;
 
--- 두 명 이상 있을 때만 잠근다. 안에 있는 사람은 잠긴 동안에도 나갈 수 있다.
+-- 혼자 있어도 잠글 수 있다. 안에 있는 사람은 잠긴 동안에도 나갈 수 있고, 나가면 잠금이 풀린다.
 create function public.lock_place(p_code text)
 returns void
 language plpgsql
@@ -265,12 +260,6 @@ begin
     where scenario_id = v.scenario_id and id = v.place_id and is_hall
   ) then
     raise exception 'hall_cannot_be_locked';
-  end if;
-  if (
-    select count(*) from public.investigation_players
-    where room_id = v.room_id and place_id = v.place_id
-  ) < 2 then
-    raise exception 'need_two_players';
   end if;
   if exists (
     select 1 from public.place_locks
@@ -352,6 +341,10 @@ begin
     where room_id = v.room_id and user_id = v_user_id;
   insert into public.room_clues (room_id, clue_id, owner_id, drawn_by, drawn_round)
   values (v.room_id, p_clue_id, v_user_id, v_user_id, v.round);
+
+  -- 주겠다고 한 토큰이 모자라게 되면 그 제안은 거둔다.
+  delete from public.trades
+    where room_id = v.room_id and from_user_id = v_user_id and give_tokens > v.tokens - v_cost;
 
   perform public.notify_investigation_changed(v.room_id);
 end;
@@ -493,7 +486,7 @@ begin
   end if;
 
   if p_accept is true then
-    -- 제안한 뒤에 토큰을 썼을 수 있어서 다시 센다. 거래 중에는 카드 주인이 바뀌지 않는다.
+    -- 제안한 쪽은 토큰을 쓰면 제안이 사라지므로 늘 충분하다. 거래 중에는 카드 주인이 바뀌지 않는다.
     select tokens into v_from_tokens from public.investigation_players
       where room_id = v.room_id and user_id = v_trade.from_user_id;
     if v_from_tokens < v_trade.give_tokens or v.tokens < v_trade.take_tokens then
@@ -584,7 +577,8 @@ begin
         'tradingWith', (
           select case when t.from_user_id = ip.user_id then t.to_user_id else t.from_user_id end
           from public.trades t
-          where t.room_id = v_room.id and ip.user_id in (t.from_user_id, t.to_user_id)
+          where t.room_id = v_room.id and v_inv.ends_at > clock_timestamp()
+            and ip.user_id in (t.from_user_id, t.to_user_id)
         )
       ) order by rp.joined_at, ip.user_id), '[]'::jsonb)
       from public.investigation_players ip
@@ -608,6 +602,14 @@ begin
       where c.scenario_id = v_room.scenario_id and c.place_id = v_me.place_id
         and c.kind = 'token' and (c.round is null or c.round = v_inv.round)
     ),
+    -- 이번 조사에서 이 장소의 카드를 몇 장 더 뽑을 수 있는지
+    'drawsLeft', (
+      select greatest(0, (public.scenario_rules_of(v_room.scenario_id)).token_clues_per_place - count(*))
+      from public.room_clues rc
+      join public.scenario_clues sc on sc.scenario_id = v_room.scenario_id and sc.id = rc.clue_id
+      where rc.room_id = v_room.id and rc.drawn_by = v_user_id
+        and rc.drawn_round = v_inv.round and sc.place_id = v_me.place_id
+    ),
     'myClues', (
       select coalesce(jsonb_agg(jsonb_build_object(
         'id', c.id, 'title', c.title, 'body', c.body, 'imagePath', c.image_path
@@ -619,7 +621,12 @@ begin
     'shownToMe', (
       select coalesce(jsonb_agg(jsonb_build_object(
         'id', c.id, 'title', c.title, 'body', c.body, 'imagePath', c.image_path,
-        'shownBy', s.shown_by
+        'shownBy', s.shown_by,
+        -- 보여준 뒤에 다른 사람에게 넘겼으면 그 사람에게 달라고 할 수 없다.
+        'tradable', exists (
+          select 1 from public.room_clues rc
+          where rc.room_id = v_room.id and rc.clue_id = s.clue_id and rc.owner_id = s.shown_by
+        )
       ) order by c.sort_order, c.id), '[]'::jsonb)
       from public.clue_showings s
       join public.scenario_clues c on c.scenario_id = v_room.scenario_id and c.id = s.clue_id
@@ -645,7 +652,9 @@ begin
         )
       )
       from public.trades t
-      where t.room_id = v_room.id and v_user_id in (t.from_user_id, t.to_user_id)
+      -- 시간이 끝나면 아무도 답할 수 없으므로 보여주지 않는다.
+      where t.room_id = v_room.id and v_inv.ends_at > clock_timestamp()
+        and v_user_id in (t.from_user_id, t.to_user_id)
     )
   );
 end;
