@@ -9,6 +9,7 @@ import { JoinRoomModal } from '@/components/rooms/JoinRoomModal';
 import { LeaveRoomButton } from '@/components/rooms/LeaveRoomButton';
 import { RulesButton } from '@/components/rooms/RulesButton';
 import { WaitingRoomPanel } from '@/components/rooms/WaitingRoomPanel';
+import { roomMessagesQueryOptions } from '@/hooks/useRoomMessagesQuery';
 import { roomPlayersQueryKey } from '@/hooks/useRoomPlayersQuery';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import { createClient } from '@/lib/supabase/server';
@@ -41,6 +42,7 @@ export default async function RoomPage({ params }: PageProps<'/rooms/[code]'>) {
       queryKey: roomPlayersQueryKey(code),
       queryFn: () => getRoomPlayers(supabase, room.id),
     }),
+    queryClient.prefetchInfiniteQuery(roomMessagesQueryOptions(code, room.id, () => supabase)),
   ]);
 
   // TODO: 시나리오 소개와 진행 방식은 아직 목업이다.
@@ -49,7 +51,7 @@ export default async function RoomPage({ params }: PageProps<'/rooms/[code]'>) {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <ChatDock>
+      <ChatDock code={code} roomId={room.id} myId={myId}>
         <header className="border-b border-line">
           <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 py-3">
             <div>
