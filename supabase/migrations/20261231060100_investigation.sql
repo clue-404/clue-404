@@ -109,7 +109,7 @@ declare
 begin
   select * into v_rules from public.scenario_rules where scenario_id = p_scenario_id;
   if not found then
-    v_rules := row(p_scenario_id, '{600,600}'::int[], 3, 1, 60)::public.scenario_rules;
+    v_rules := row(p_scenario_id, '{600,600}'::int[], 3, 1, 60, null)::public.scenario_rules;
   end if;
   return v_rules;
 end;
@@ -558,6 +558,7 @@ begin
     'now', clock_timestamp(),
     'tokens', v_me.tokens,
     'placeId', v_me.place_id,
+    'planImagePath', (public.scenario_rules_of(v_room.scenario_id)).plan_image_path,
     -- 문이 잠긴 것은 밖에서도 보인다. 안에 누가 있는지는 보이지 않는다.
     'places', (
       select coalesce(jsonb_agg(jsonb_build_object(

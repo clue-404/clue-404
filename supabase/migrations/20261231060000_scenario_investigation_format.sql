@@ -18,7 +18,9 @@ create table public.scenario_rules (
   -- 조사 한 번에 한 사람이 같은 장소에서 뽑을 수 있는 토큰 단서 수
   token_clues_per_place int not null default 1 check (token_clues_per_place between 1 and 20),
   -- 문을 한 번 잠갔을 때 잠겨 있는 시간(초)
-  lock_seconds int not null default 60 check (lock_seconds between 10 and 600)
+  lock_seconds int not null default 60 check (lock_seconds between 10 and 600),
+  -- 위에서 내려다본 도면 그림(가로세로 7:5). 없으면 네모난 방으로 보여준다.
+  plan_image_path text
 );
 
 -- 장소. 중앙홀은 이야기마다 하나이고, 조사는 모두 중앙홀에서 시작한다.

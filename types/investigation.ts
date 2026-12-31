@@ -54,6 +54,8 @@ export interface Investigation {
   tokens: number;
   /** 지금 내가 있는 장소 */
   placeId: string;
+  /** 도면 그림. 없으면 네모난 방으로 보여준다. */
+  planImagePath: string | null;
   places: InvestigationPlace[];
   /** 나를 포함해 같은 장소에 있는 사람 */
   people: InvestigationPerson[];
