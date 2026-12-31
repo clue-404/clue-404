@@ -49,6 +49,8 @@ export interface Trade {
 export interface Investigation {
   round: Round;
   endsAt: string;
+  /** 이 상태를 읽은 서버 시각 */
+  now: string;
   tokens: number;
   /** 지금 내가 있는 장소 */
   placeId: string;
