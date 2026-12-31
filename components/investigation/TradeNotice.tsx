@@ -33,12 +33,12 @@ export function TradeNotice({ trade, sent, partnerName, disabled, onAnswer }: Tr
         <dd>{sent ? take : give}</dd>
       </dl>
       {sent ? (
-        <Button size="sm" disabled={disabled} onClick={() => onAnswer(false)}>
+        <Button size="sm" variant="soft" disabled={disabled} onClick={() => onAnswer(false)}>
           제안 거두기
         </Button>
       ) : (
         <div className="grid grid-cols-2 gap-2">
-          <Button size="sm" disabled={disabled} onClick={() => onAnswer(false)}>
+          <Button size="sm" variant="soft" disabled={disabled} onClick={() => onAnswer(false)}>
             거절
           </Button>
           <Button size="sm" variant="primary" disabled={disabled} onClick={() => onAnswer(true)}>

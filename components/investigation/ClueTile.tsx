@@ -7,11 +7,12 @@ export interface ClueTileProps {
   /** 제목 아래의 짧은 설명 */
   note?: string;
   selected?: boolean;
+  className?: string;
   onClick?: () => void;
 }
 
 /** 앞면이 보이는 단서 카드 */
-export function ClueTile({ clue, note, selected, onClick }: ClueTileProps) {
+export function ClueTile({ clue, note, selected, className, onClick }: ClueTileProps) {
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag
@@ -19,9 +20,10 @@ export function ClueTile({ clue, note, selected, onClick }: ClueTileProps) {
       onClick={onClick}
       aria-pressed={selected}
       className={cn(
-        'flex aspect-[3/4] w-28 shrink-0 flex-col justify-end gap-1 overflow-hidden rounded-md p-3 text-left',
-        selected ? 'bg-accent-soft' : 'bg-surface-raised',
-        onClick && 'transition-[filter] duration-150 hover:brightness-125',
+        'flex aspect-[3/4] w-28 shrink-0 flex-col justify-end gap-1 overflow-hidden rounded-md p-2 text-left',
+        selected ? 'bg-accent-soft text-ink' : 'bg-paper text-on-paper',
+        onClick && 'transition-[filter] duration-150 hover:brightness-110',
+        className,
       )}
     >
       {clue.imagePath && (
@@ -30,8 +32,8 @@ export function ClueTile({ clue, note, selected, onClick }: ClueTileProps) {
           <Image src={clue.imagePath} alt="" fill unoptimized className="object-contain" />
         </span>
       )}
-      <span className="text-body-sm font-medium text-ink">{clue.title}</span>
-      {note && <span className="text-caption text-ink-muted">{note}</span>}
+      <span className="text-caption">{clue.title}</span>
+      {note && <span className="text-caption opacity-75">{note}</span>}
     </Tag>
   );
 }

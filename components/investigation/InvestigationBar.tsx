@@ -1,3 +1,4 @@
+import { ClockIcon, SearchIcon, TokenIcon } from '@/components/investigation/icons';
 import { cn } from '@/utils/cn';
 import { formatSeconds } from '@/utils/time';
 
@@ -14,18 +15,23 @@ const WARN_SECONDS = 60;
 export function InvestigationBar({ label, remaining, tokens }: InvestigationBarProps) {
   return (
     <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 bg-surface px-6 py-3">
-      <h1 className="text-heading">{label}</h1>
+      <h1 className="flex items-center gap-2 text-heading">
+        <SearchIcon />
+        {label}
+      </h1>
       <p
         role="timer"
         aria-label="남은 시간"
         className={cn(
-          'font-mono text-title tabular-nums',
+          'flex items-center gap-2 font-mono text-title tabular-nums',
           remaining !== null && remaining <= WARN_SECONDS ? 'text-warning' : 'text-ink',
         )}
       >
+        <ClockIcon />
         {remaining === null ? '--:--' : formatSeconds(remaining)}
       </p>
-      <p className="text-right text-body text-ink">
+      <p className="flex items-center justify-end gap-2 text-body text-ink">
+        <TokenIcon />
         토큰 <span className="font-mono text-heading">{tokens}</span>
       </p>
     </header>

@@ -28,7 +28,7 @@ export function PlaceScene({
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center gap-4">
-        <Button size="sm" disabled={disabled} onClick={onLeave}>
+        <Button size="sm" variant="soft" disabled={disabled} onClick={onLeave}>
           중앙홀로 나가기
         </Button>
         <h2 className="text-heading">{place.name}</h2>
@@ -38,7 +38,7 @@ export function PlaceScene({
               <span className="text-caption text-warning">
                 문 잠김 {lockRemaining !== null && formatSeconds(lockRemaining)}
               </span>
-              <Button size="sm" disabled={disabled} onClick={onUnlock}>
+              <Button size="sm" variant="soft" disabled={disabled} onClick={onUnlock}>
                 문 열기
               </Button>
             </>
@@ -49,7 +49,7 @@ export function PlaceScene({
                   두 명 이상 있으면 문을 잠글 수 있어요
                 </span>
               )}
-              <Button size="sm" disabled={disabled || !canLock} onClick={onLock}>
+              <Button size="sm" variant="soft" disabled={disabled || !canLock} onClick={onLock}>
                 문 잠그기
               </Button>
             </>
@@ -67,7 +67,7 @@ export function PlaceScene({
             className="object-cover"
           />
         ) : (
-          <span aria-hidden className="text-display text-line-strong">
+          <span aria-hidden className="text-display text-ink-muted">
             {place.name}
           </span>
         )}

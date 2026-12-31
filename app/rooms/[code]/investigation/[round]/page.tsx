@@ -2,6 +2,7 @@ import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import { notFound, redirect } from 'next/navigation';
 import { getInvestigation } from '@/apis/investigation';
 import { getRoom, getRoomPlayers } from '@/apis/rooms';
+import { GameTheme } from '@/components/layout/GameTheme';
 import { InvestigationPanel } from '@/components/investigation/InvestigationPanel';
 import { investigationQueryKey } from '@/hooks/useInvestigationQuery';
 import { roomPlayersQueryKey } from '@/hooks/useRoomPlayersQuery';
@@ -38,7 +39,9 @@ export default async function InvestigationPage({
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <InvestigationPanel code={code} roomId={room.id} myId={myId} round={round} />
+      <GameTheme>
+        <InvestigationPanel code={code} roomId={room.id} myId={myId} round={round} />
+      </GameTheme>
     </HydrationBoundary>
   );
 }

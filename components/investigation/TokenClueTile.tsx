@@ -13,7 +13,7 @@ export function TokenClueTile({ clue, disabled, onDraw }: TokenClueTileProps) {
       type="button"
       disabled={disabled || clue.taken}
       onClick={onDraw}
-      className="flex aspect-[3/4] w-28 shrink-0 flex-col items-center justify-between rounded-md bg-line p-3 transition-[filter] duration-150 hover:brightness-125 disabled:pointer-events-none disabled:opacity-40"
+      className="flex aspect-[3/4] w-28 shrink-0 flex-col items-center justify-between rounded-md bg-card-back p-3 transition-[filter] duration-150 hover:brightness-125 disabled:pointer-events-none disabled:opacity-40"
     >
       <span aria-hidden className="flex flex-1 items-center text-title text-ink-muted">
         {clue.taken ? '' : '?'}

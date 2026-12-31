@@ -20,6 +20,7 @@ export function TradeSide({ title, tokens, maxTokens, onTokensChange, children }
         <span className="text-body-sm text-ink-muted">토큰</span>
         <Button
           size="sm"
+          variant="soft"
           aria-label={`${title}: 토큰 줄이기`}
           disabled={tokens <= 0}
           onClick={() => onTokensChange(tokens - 1)}
@@ -29,6 +30,7 @@ export function TradeSide({ title, tokens, maxTokens, onTokensChange, children }
         <span className="w-6 text-center font-mono text-heading">{tokens}</span>
         <Button
           size="sm"
+          variant="soft"
           aria-label={`${title}: 토큰 늘리기`}
           disabled={tokens >= maxTokens}
           onClick={() => onTokensChange(tokens + 1)}

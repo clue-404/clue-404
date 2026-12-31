@@ -36,6 +36,10 @@ export interface InvestigationPanelProps {
   round: Round;
 }
 
+/** 카드가 적어도 이만큼의 자리는 보여준다 */
+const HAND_SLOTS = 6;
+const portraitStyles = 'bg-portrait! text-on-paper!';
+
 /** 지금 열려 있는 창 */
 type OpenModal =
   | { type: 'clue'; clue: Clue }
@@ -101,14 +105,16 @@ export function InvestigationPanel({ code, roomId, myId, round }: InvestigationP
           {here.isHall ? (
             <FloorPlan
               places={game.places}
+              imagePath={game.planImagePath}
               disabled={disabled}
               onEnter={(placeId) => move.mutate({ code, placeId })}
             >
-              <ul className="flex flex-1 flex-wrap content-center justify-center gap-x-1 gap-y-1">
+              <ul className="flex flex-1 flex-wrap content-center justify-center gap-x-2 gap-y-1">
                 {game.people.map((p) => (
                   <li key={p.userId}>
                     <PersonSeat
                       name={p.userId === myId ? '나' : p.nickname}
+                      isMe={p.userId === myId}
                       tradingWith={p.tradingWith ? nameOf(p.tradingWith) : undefined}
                     />
                   </li>
@@ -179,12 +185,15 @@ export function InvestigationPanel({ code, roomId, myId, round }: InvestigationP
 
           <section className="flex flex-col gap-3 rounded-lg bg-surface p-4">
             <h2 className="text-body font-medium">{here.name}에 있는 사람</h2>
-            {others.length === 0 && <p className="text-body-sm text-ink-muted">나 혼자 있어요.</p>}
-            <ul className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-2">
+              <li className="flex items-center gap-3 rounded-md bg-accent-soft p-2">
+                <Portrait name={nameOf(myId)} shape="avatar" className={portraitStyles} />
+                <span className="text-body-sm">나</span>
+              </li>
               {others.map((p) => (
-                <li key={p.userId} className="flex flex-col gap-2">
+                <li key={p.userId} className="flex flex-col gap-2 rounded-md bg-bg p-2">
                   <div className="flex items-center gap-3">
-                    <Portrait name={p.nickname} shape="avatar" />
+                    <Portrait name={p.nickname} shape="avatar" className={portraitStyles} />
                     <span className="min-w-0 flex-1 truncate text-body-sm">{p.nickname}</span>
                     {p.tradingWith && (
                       <span className="text-caption text-accent-text">
@@ -195,6 +204,7 @@ export function InvestigationPanel({ code, roomId, myId, round }: InvestigationP
                   <div className="grid grid-cols-2 gap-2">
                     <Button
                       size="sm"
+                      variant="soft"
                       disabled={disabled || trade !== null || p.tradingWith !== null}
                       onClick={() => setModal({ type: 'trade', partnerId: p.userId })}
                     >
@@ -202,6 +212,7 @@ export function InvestigationPanel({ code, roomId, myId, round }: InvestigationP
                     </Button>
                     <Button
                       size="sm"
+                      variant="soft"
                       disabled={disabled || game.myClues.length === 0}
                       onClick={() => setModal({ type: 'show', partnerId: p.userId })}
                     >
@@ -215,13 +226,17 @@ export function InvestigationPanel({ code, roomId, myId, round }: InvestigationP
 
           <section className="flex flex-col gap-3 rounded-lg bg-surface p-4">
             <h2 className="text-body font-medium">내 카드 {game.myClues.length}장</h2>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-3 gap-2">
               {game.myClues.map((clue) => (
                 <ClueTile
                   key={clue.id}
                   clue={clue}
+                  className="w-full!"
                   onClick={() => setModal({ type: 'clue', clue })}
                 />
+              ))}
+              {Array.from({ length: Math.max(0, HAND_SLOTS - game.myClues.length) }, (_, i) => (
+                <span key={i} aria-hidden className="aspect-[3/4] rounded-md bg-surface-raised" />
               ))}
             </div>
           </section>
@@ -265,7 +280,9 @@ export function InvestigationPanel({ code, roomId, myId, round }: InvestigationP
             </div>
           )}
           <p className="text-body whitespace-pre-line text-ink">{modal.clue.body}</p>
-          <Button onClick={() => setModal(null)}>닫기</Button>
+          <Button variant="soft" onClick={() => setModal(null)}>
+            닫기
+          </Button>
         </Modal>
       )}
 
