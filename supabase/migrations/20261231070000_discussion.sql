@@ -6,6 +6,7 @@
 -- 누가 무엇을 할 수 있나
 -- - discussions, discussion_votes, scenario_discussion_rules: 클라이언트가 직접 읽거나 쓰지 못한다.
 -- - start_discussion: 클라이언트가 부르지 못한다. 게임 단계를 넘기는 DB 함수가 부른다.
+-- - discussion_presence, discussion_skip_votes: 클라이언트가 직접 읽거나 쓰지 못한다.
 -- - get_discussion: 그 방 참가자만 읽는다. 투표는 찬반 수와 내 표만 보인다.
 -- - dashboard_items, dashboard_links: 본인 것만 직접 읽고 고친다.
 -- - get_dashboard: 남의 대시보드는 토론 중에만, 모두에게 보이기로 한 것만 준다.
@@ -40,6 +41,27 @@ create table public.discussion_votes (
   room_id uuid not null references public.discussions (room_id) on delete cascade,
   user_id uuid not null,
   agree boolean not null,
+  primary key (room_id, user_id),
+  foreign key (room_id, user_id)
+    references public.room_players (room_id, user_id) on delete cascade
+);
+
+-- 토론 화면을 연 사람이 마지막으로 신호를 보낸 시각
+create table public.discussion_presence (
+  room_id uuid not null references public.discussions (room_id) on delete cascade,
+  user_id uuid not null,
+  seen_at timestamptz not null default clock_timestamp(),
+  primary key (room_id, user_id),
+  foreign key (room_id, user_id)
+    references public.room_players (room_id, user_id) on delete cascade
+);
+
+-- 접속이 끊긴 발언자의 차례를 건너뛰자는 표. 찬성만 있다.
+create table public.discussion_skip_votes (
+  room_id uuid not null references public.discussions (room_id) on delete cascade,
+  user_id uuid not null,
+  lap int not null,
+  speaker_id uuid not null,
   primary key (room_id, user_id),
   foreign key (room_id, user_id)
     references public.room_players (room_id, user_id) on delete cascade
@@ -82,10 +104,13 @@ create index dashboard_links_to_idx on public.dashboard_links (to_id);
 alter table public.scenario_discussion_rules enable row level security;
 alter table public.discussions enable row level security;
 alter table public.discussion_votes enable row level security;
+alter table public.discussion_presence enable row level security;
+alter table public.discussion_skip_votes enable row level security;
 alter table public.dashboard_items enable row level security;
 alter table public.dashboard_links enable row level security;
 
 revoke all on public.scenario_discussion_rules, public.discussions, public.discussion_votes,
+  public.discussion_presence, public.discussion_skip_votes,
   public.dashboard_items, public.dashboard_links
   from anon, authenticated;
 
@@ -184,6 +209,53 @@ begin
 end;
 $$;
 
+-- 이 시간 동안 신호가 없으면 접속이 끊긴 것으로 본다. 방을 나간 사람도 그렇다.
+create function public.is_away_from_discussion(p_room_id uuid, p_user_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select not exists (
+    select 1 from public.discussion_presence
+    where room_id = p_room_id and user_id = p_user_id
+      and seen_at > clock_timestamp() - interval '30 seconds'
+  );
+$$;
+
+-- 이번 바퀴에서 이 발언자를 건너뛰자는 표와 필요한 표
+create function public.skip_vote_count(
+  p_discussion public.discussions,
+  p_speaker_id uuid,
+  out agree_count int,
+  out needed_count int
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    (select count(*) from public.discussion_skip_votes
+      where room_id = p_discussion.room_id and lap = p_discussion.lap
+        and speaker_id = p_speaker_id),
+    (select ceil(count(*) * 2 / 3.0) from public.room_players
+      where room_id = p_discussion.room_id and user_id <> p_speaker_id);
+$$;
+
+-- 지금 차례를 바로 끝낸다. 남은 시간만큼 시작 시각을 당겨서, 뒤에 발언할 사람들의 시간은 줄지 않는다.
+create function public.finish_turn(p_room_id uuid, p_turn_ends_at timestamptz)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.discussions
+    set lap_started_at = lap_started_at - (p_turn_ends_at - clock_timestamp())
+    where room_id = p_room_id;
+$$;
+
 -- 토론 진행 ------------------------------------------------------------------
 
 -- 들어온 순서대로 발언한다. 2차 토론은 순서를 뒤집어, 늘 같은 사람이 먼저 말하지 않게 한다.
@@ -221,13 +293,15 @@ begin
   values
     (p_room_id, p_round, v_speaker_ids, clock_timestamp(),
      v_rules.turn_seconds, v_rules.vote_seconds);
+  -- 화면이 열릴 때까지는 모두 접속한 것으로 본다.
+  insert into public.discussion_presence (room_id, user_id)
+  select p_room_id, unnest(v_speaker_ids);
 
   perform public.notify_discussion_changed(p_room_id);
 end;
 $$;
 
--- 발언자가 자기 차례를 일찍 끝낸다. 남은 시간만큼 시작 시각을 당겨서,
--- 뒤에 발언할 사람들의 시간은 줄지 않는다.
+-- 발언자가 자기 차례를 일찍 끝낸다.
 create function public.end_my_turn(p_code text)
 returns void
 language plpgsql
@@ -249,9 +323,80 @@ begin
     raise exception 'not_your_turn';
   end if;
 
-  update public.discussions
-    set lap_started_at = lap_started_at - (v_stage.ends_at - clock_timestamp())
-    where room_id = v_room_id;
+  perform public.finish_turn(v_room_id, v_stage.ends_at);
+  perform public.notify_discussion_changed(v_room_id);
+end;
+$$;
+
+-- 토론 화면을 열어 둔 동안 계속 부른다. 끊겼던 사람이 돌아오면 건너뛰자는 표는 없던 일이 된다.
+create function public.stay_in_discussion(p_code text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_room_id uuid := public.my_room_id(p_code);
+  v_was_away boolean := public.is_away_from_discussion(v_room_id, auth.uid());
+begin
+  if not exists (select 1 from public.discussions where room_id = v_room_id) then
+    return;
+  end if;
+  insert into public.discussion_presence (room_id, user_id) values (v_room_id, auth.uid())
+  on conflict (room_id, user_id) do update set seen_at = excluded.seen_at;
+
+  if v_was_away then
+    delete from public.discussion_skip_votes
+      where room_id = v_room_id and speaker_id = auth.uid();
+    perform public.notify_discussion_changed(v_room_id);
+  end if;
+end;
+$$;
+
+-- 접속이 끊긴 발언자의 차례를 건너뛰는 데 찬성하거나, 찬성을 거둔다.
+-- 발언자를 뺀 나머지의 3분의 2가 찬성하면 바로 다음 차례로 넘어간다.
+-- 누른 사이에 차례가 바뀌면 다른 사람에게 표가 가지 않도록 누구의 차례인지 같이 받는다.
+create function public.vote_skip_speaker(p_code text, p_speaker_id uuid, p_agree boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_room_id uuid := public.my_room_id(p_code);
+  v_discussion public.discussions;
+  v_stage record;
+  v_skip record;
+begin
+  if p_agree is null then
+    raise exception 'invalid_vote';
+  end if;
+  select * into v_discussion from public.discussions where room_id = v_room_id for update;
+  if not found then
+    raise exception 'speaker_not_away';
+  end if;
+  v_stage := public.discussion_stage(v_discussion);
+  if v_stage.stage <> 'speaking'
+    or v_discussion.speaker_ids[v_stage.turn] is distinct from p_speaker_id
+    or p_speaker_id = auth.uid()
+    or not public.is_away_from_discussion(v_room_id, p_speaker_id) then
+    raise exception 'speaker_not_away';
+  end if;
+
+  if p_agree then
+    insert into public.discussion_skip_votes (room_id, user_id, lap, speaker_id)
+    values (v_room_id, auth.uid(), v_discussion.lap, p_speaker_id)
+    on conflict (room_id, user_id)
+      do update set lap = excluded.lap, speaker_id = excluded.speaker_id;
+  else
+    delete from public.discussion_skip_votes where room_id = v_room_id and user_id = auth.uid();
+  end if;
+
+  v_skip := public.skip_vote_count(v_discussion, p_speaker_id);
+  if v_skip.agree_count >= v_skip.needed_count then
+    perform public.finish_turn(v_room_id, v_stage.ends_at);
+    delete from public.discussion_skip_votes where room_id = v_room_id;
+  end if;
 
   perform public.notify_discussion_changed(v_room_id);
 end;
@@ -305,19 +450,23 @@ declare
   v_room_id uuid := public.my_room_id(p_code);
   v_discussion public.discussions;
   v_stage record;
+  v_speaker_id uuid;
+  v_skip record;
 begin
   select * into v_discussion from public.discussions where room_id = v_room_id;
   if not found then
     return null;
   end if;
   v_stage := public.discussion_stage(v_discussion);
+  v_speaker_id := v_discussion.speaker_ids[v_stage.turn];
+  v_skip := public.skip_vote_count(v_discussion, v_speaker_id);
 
   return jsonb_build_object(
     'round', v_discussion.round,
     'lap', v_discussion.lap,
     'stage', v_stage.stage,
     'speakerIds', v_discussion.speaker_ids,
-    'speakerId', v_discussion.speaker_ids[v_stage.turn],
+    'speakerId', v_speaker_id,
     'nextSpeakerId', v_discussion.speaker_ids[v_stage.turn + 1],
     'endsAt', v_stage.ends_at,
     -- 사용자 기기의 시계가 틀려도 남은 시간을 맞게 보여주는 데 쓴다.
@@ -328,7 +477,21 @@ begin
     'myVote', (
       select agree from public.discussion_votes
       where room_id = v_room_id and user_id = auth.uid()
-    )
+    ),
+    -- 발언자의 접속이 끊겼을 때만 있다.
+    'skipVote', case
+      when v_speaker_id is not null
+        and public.is_away_from_discussion(v_room_id, v_speaker_id)
+      then jsonb_build_object(
+        'agreeCount', v_skip.agree_count,
+        'neededCount', v_skip.needed_count,
+        'agreed', exists (
+          select 1 from public.discussion_skip_votes
+          where room_id = v_room_id and user_id = auth.uid()
+            and lap = v_discussion.lap and speaker_id = v_speaker_id
+        )
+      )
+    end
   );
 end;
 $$;
@@ -431,11 +594,16 @@ revoke execute on function
   public.notify_discussion_changed(uuid),
   public.my_room_id(text),
   public.discussion_stage(public.discussions),
+  public.is_away_from_discussion(uuid, uuid),
+  public.skip_vote_count(public.discussions, uuid),
+  public.finish_turn(uuid, timestamptz),
   public.start_discussion(uuid, int)
   from public, anon, authenticated;
 
 revoke execute on function
   public.end_my_turn(text),
+  public.stay_in_discussion(text),
+  public.vote_skip_speaker(text, uuid, boolean),
   public.vote_more_discussion(text, boolean),
   public.get_discussion(text),
   public.get_dashboard(text, uuid)
@@ -443,6 +611,8 @@ revoke execute on function
 
 grant execute on function
   public.end_my_turn(text),
+  public.stay_in_discussion(text),
+  public.vote_skip_speaker(text, uuid, boolean),
   public.vote_more_discussion(text, boolean),
   public.get_discussion(text),
   public.get_dashboard(text, uuid)

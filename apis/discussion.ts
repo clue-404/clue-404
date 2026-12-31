@@ -28,6 +28,30 @@ export async function endMyTurn({ code }: { code: string }) {
   if (error) throw error;
 }
 
+/** 토론 화면을 보고 있다고 알린다. 신호가 30초 동안 없으면 접속이 끊긴 것으로 본다. */
+export async function stayInDiscussion(code: string) {
+  const { error } = await createClient().rpc('stay_in_discussion', { p_code: code });
+  if (error) throw error;
+}
+
+/** 접속이 끊긴 발언자를 건너뛰는 데 찬성하거나 찬성을 거둔다. */
+export async function voteSkipSpeaker({
+  code,
+  speakerId,
+  agree,
+}: {
+  code: string;
+  speakerId: string;
+  agree: boolean;
+}) {
+  const { error } = await createClient().rpc('vote_skip_speaker', {
+    p_code: code,
+    p_speaker_id: speakerId,
+    p_agree: agree,
+  });
+  if (error) throw error;
+}
+
 /** 추가 토론에 찬성하거나 반대한다. */
 export async function voteMoreDiscussion({ code, agree }: { code: string; agree: boolean }) {
   const { error } = await createClient().rpc('vote_more_discussion', {

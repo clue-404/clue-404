@@ -19,6 +19,8 @@ export interface Discussion {
   /** 추가 토론에 필요한 찬성 수 */
   neededCount: number;
   myVote: boolean | null;
+  /** 발언자의 접속이 끊겼을 때 차례를 건너뛰는 투표. 접속해 있으면 null */
+  skipVote: { agreeCount: number; neededCount: number; agreed: boolean } | null;
 }
 
 export interface DashboardClue {

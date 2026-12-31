@@ -211,12 +211,17 @@ export type Database = {
     Functions: {
       create_room: { Args: { p_scenario_id: string }; Returns: string };
       end_my_turn: { Args: { p_code: string }; Returns: undefined };
+      stay_in_discussion: { Args: { p_code: string }; Returns: undefined };
       get_dashboard: { Args: { p_code: string; p_user_id: string }; Returns: Json };
       get_discussion: { Args: { p_code: string }; Returns: Json };
       is_room_member: { Args: { p_room_id: string }; Returns: boolean };
       join_room: { Args: { p_code: string; p_nickname: string }; Returns: string };
       leave_room: { Args: { p_code: string }; Returns: undefined };
       vote_more_discussion: { Args: { p_agree: boolean; p_code: string }; Returns: undefined };
+      vote_skip_speaker: {
+        Args: { p_agree: boolean; p_code: string; p_speaker_id: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       [_ in never]: never;
