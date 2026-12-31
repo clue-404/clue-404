@@ -21,6 +21,7 @@ import { PlaceScene } from '@/components/investigation/PlaceScene';
 import { TokenClueTile } from '@/components/investigation/TokenClueTile';
 import { TradeModal } from '@/components/investigation/TradeModal';
 import { TradeNotice } from '@/components/investigation/TradeNotice';
+import { Notebook } from '@/components/notebook/Notebook';
 import { useInvestigationMutation } from '@/hooks/useInvestigationMutation';
 import { useInvestigationQuery } from '@/hooks/useInvestigationQuery';
 import { useRemainingSeconds } from '@/hooks/useRemainingSeconds';
@@ -43,6 +44,7 @@ const portraitStyles = 'bg-portrait! text-on-paper!';
 /** 지금 열려 있는 창 */
 type OpenModal =
   | { type: 'clue'; clue: Clue }
+  | { type: 'leave' }
   | { type: 'trade'; partnerId: string }
   | { type: 'show'; partnerId: string };
 
@@ -82,6 +84,10 @@ export function InvestigationPanel({ code, roomId, myId, round }: InvestigationP
   const nameOf = (userId: string) =>
     players.find((p) => p.user_id === userId)?.nickname ?? '나간 사람';
 
+  const otherPlayers = players
+    .filter((p) => p.user_id !== myId)
+    .map((p) => ({ id: p.user_id, name: p.nickname }));
+
   const closed = remaining === 0;
   const actions = [move, lock, unlock, draw, show, propose, answer];
   const pending = actions.some((a) => a.isPending);
@@ -100,7 +106,7 @@ export function InvestigationPanel({ code, roomId, myId, round }: InvestigationP
     <>
       <InvestigationBar label={phase.label} remaining={remaining} tokens={game.tokens} />
 
-      <main className="grid flex-1 gap-6 px-6 py-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <main className="grid flex-1 gap-6 px-6 py-6 md:grid-cols-[minmax(0,1fr)_auto] md:gap-3 md:px-4 lg:grid-cols-[minmax(0,1fr)_320px_auto] lg:max-xl:has-[>.notebook-open]:grid-cols-[minmax(0,1fr)_auto] xl:gap-5 xl:px-6 xl:has-[>.notebook-open]:grid-cols-[minmax(0,1fr)_296px_auto] lg:max-xl:[&>.notebook-open]:[grid-area:1/2/3/3]">
         <div className="flex min-w-0 flex-col gap-6">
           {here.isHall ? (
             <FloorPlan
@@ -126,9 +132,8 @@ export function InvestigationPanel({ code, roomId, myId, round }: InvestigationP
               <PlaceScene
                 place={here}
                 lockRemaining={lockRemaining}
-                canLock={game.people.length >= 2}
                 disabled={disabled}
-                onLeave={() => hall && move.mutate({ code, placeId: hall.id })}
+                onLeave={() => setModal({ type: 'leave' })}
                 onLock={() => lock.mutate({ code })}
                 onUnlock={() => unlock.mutate({ code })}
               />
@@ -155,6 +160,7 @@ export function InvestigationPanel({ code, roomId, myId, round }: InvestigationP
                       <TokenClueTile
                         key={clue.id}
                         clue={clue}
+                        canDraw={game.drawsLeft > 0}
                         disabled={disabled}
                         onDraw={() => draw.mutate({ code, clueId: clue.id })}
                       />
@@ -163,6 +169,11 @@ export function InvestigationPanel({ code, roomId, myId, round }: InvestigationP
                       <p className="text-body-sm text-ink-muted">뽑을 카드가 없어요.</p>
                     )}
                   </div>
+                  {game.tokenClues.length > 0 && game.drawsLeft === 0 && (
+                    <p className="text-body-sm text-ink-muted">
+                      이번 조사에서는 이곳의 카드를 더 뽑을 수 없어요.
+                    </p>
+                  )}
                 </section>
               </div>
             </>
@@ -172,7 +183,7 @@ export function InvestigationPanel({ code, roomId, myId, round }: InvestigationP
           </p>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-6">
+        <aside className="flex min-w-0 flex-col gap-6 md:max-lg:col-start-1">
           {trade && (
             <TradeNotice
               trade={trade}
@@ -264,6 +275,11 @@ export function InvestigationPanel({ code, roomId, myId, round }: InvestigationP
             </ButtonLink>
           )}
         </aside>
+        <Notebook
+          roomId={roomId}
+          phase={round === 1 ? 'investigation-1' : 'investigation-2'}
+          people={otherPlayers}
+        />
       </main>
 
       {modal?.type === 'clue' && (
@@ -283,6 +299,32 @@ export function InvestigationPanel({ code, roomId, myId, round }: InvestigationP
           <Button variant="soft" onClick={() => setModal(null)}>
             닫기
           </Button>
+        </Modal>
+      )}
+
+      {modal?.type === 'leave' && !here.isHall && hall && (
+        <Modal title="문을 열고 나가시겠습니까?" onClose={() => setModal(null)}>
+          {(here.lockedUntil !== null || trade) && (
+            <div className="flex flex-col gap-1 text-body-sm text-ink-muted">
+              {here.lockedUntil !== null && <p>문이 현재 잠겨 있습니다. 나가면 잠금이 풀립니다.</p>}
+              {trade && <p>답을 기다리는 거래는 취소됩니다.</p>}
+            </div>
+          )}
+          <div className="flex justify-end gap-3">
+            <Button variant="ghost" onClick={() => setModal(null)}>
+              취소
+            </Button>
+            <Button
+              variant="primary"
+              disabled={disabled}
+              onClick={() => {
+                move.mutate({ code, placeId: hall.id });
+                setModal(null);
+              }}
+            >
+              나가기
+            </Button>
+          </div>
         </Modal>
       )}
 
@@ -318,7 +360,7 @@ export function InvestigationPanel({ code, roomId, myId, round }: InvestigationP
           partnerName={partner.nickname}
           myClues={game.myClues}
           myTokens={game.tokens}
-          partnerClues={game.shownToMe.filter((c) => c.shownBy === partner.userId)}
+          partnerClues={game.shownToMe.filter((c) => c.tradable && c.shownBy === partner.userId)}
           pending={disabled}
           error={latest === propose ? error : undefined}
           onPropose={(give, take) =>

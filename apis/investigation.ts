@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
-import type { Database, Investigation } from '@/types';
+import type { Database, Investigation, TradeOffer } from '@/types';
 
 type Client = SupabaseClient<Database>;
 
@@ -12,7 +12,6 @@ export type InvestigationErrorCode =
   | 'place_not_found'
   | 'place_locked'
   | 'hall_cannot_be_locked'
-  | 'need_two_players'
   | 'already_locked'
   | 'clue_not_found'
   | 'clue_taken'
@@ -41,7 +40,7 @@ export async function moveToPlace({ code, placeId }: { code: string; placeId: st
   if (error) throw error;
 }
 
-/** 지금 있는 장소의 문을 잠근다. 두 명 이상 있어야 하고, 정해진 시간이 지나면 풀린다. */
+/** 지금 있는 장소의 문을 잠근다. 정해진 시간이 지나거나 누가 나가면 풀린다. */
 export async function lockPlace({ code }: { code: string }) {
   const { error } = await createClient().rpc('lock_place', { p_code: code });
   if (error) throw error;
@@ -74,11 +73,6 @@ export async function showClue({
     p_to_user_id: toUserId,
   });
   if (error) throw error;
-}
-
-export interface TradeOffer {
-  clueIds: string[];
-  tokens: number;
 }
 
 /** 거래를 제안한다. take를 비우면 그냥 주는 것이다. 거래 id를 돌려준다. */
@@ -129,7 +123,6 @@ const INVESTIGATION_ERROR_MESSAGES: Partial<Record<InvestigationErrorCode, strin
   place_not_found: '갈 수 없는 곳이에요',
   place_locked: '문이 잠겨 있어요',
   hall_cannot_be_locked: '중앙홀은 잠글 수 없어요',
-  need_two_players: '두 명 이상 있어야 문을 잠글 수 있어요',
   already_locked: '이미 잠긴 문이에요',
   clue_not_found: '여기에 없는 단서예요',
   clue_taken: '다른 사람이 먼저 가져갔어요',

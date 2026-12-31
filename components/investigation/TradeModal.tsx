@@ -1,11 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import type { TradeOffer } from '@/apis/investigation';
 import { Button, Modal } from '@/components/common';
 import { ClueTile } from '@/components/investigation/ClueTile';
 import { TradeSide } from '@/components/investigation/TradeSide';
-import type { Clue } from '@/types';
+import type { Clue, TradeOffer } from '@/types';
 import { withAnd } from '@/utils/korean';
 
 /** 상대가 토큰을 몇 개 가졌는지는 알 수 없어서 넉넉하게 둔다. 모자라면 상대가 받아들일 수 없다. */

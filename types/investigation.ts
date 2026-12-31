@@ -34,6 +34,12 @@ export interface InvestigationPerson {
   tradingWith: string | null;
 }
 
+/** 거래에서 한쪽이 내놓는 것 */
+export interface TradeOffer {
+  clueIds: string[];
+  tokens: number;
+}
+
 /** 답을 기다리는 거래. give는 제안한 사람이 줄 것, take는 받을 것이다. */
 export interface Trade {
   id: string;
@@ -61,8 +67,10 @@ export interface Investigation {
   people: InvestigationPerson[];
   sharedClues: Clue[];
   tokenClues: TokenClue[];
+  /** 이번 조사에서 이 장소의 카드를 더 뽑을 수 있는 수 */
+  drawsLeft: number;
   myClues: Clue[];
-  /** 이번 조사에서 다른 사람이 나에게 보여준 카드 */
-  shownToMe: (Clue & { shownBy: string })[];
+  /** 이번 조사에서 다른 사람이 나에게 보여준 카드. tradable이 false면 그 사람이 이미 넘긴 카드다. */
+  shownToMe: (Clue & { shownBy: string; tradable: boolean })[];
   trade: Trade | null;
 }

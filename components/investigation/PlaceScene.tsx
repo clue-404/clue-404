@@ -7,8 +7,6 @@ export interface PlaceSceneProps {
   place: InvestigationPlace;
   /** 문이 잠겨 있으면 풀리기까지 남은 시간(초) */
   lockRemaining: number | null;
-  /** 두 명 이상 있어야 잠글 수 있다 */
-  canLock: boolean;
   disabled: boolean;
   onLeave: () => void;
   onLock: () => void;
@@ -19,7 +17,6 @@ export interface PlaceSceneProps {
 export function PlaceScene({
   place,
   lockRemaining,
-  canLock,
   disabled,
   onLeave,
   onLock,
@@ -43,16 +40,9 @@ export function PlaceScene({
               </Button>
             </>
           ) : (
-            <>
-              {!canLock && (
-                <span className="text-caption text-ink-muted">
-                  두 명 이상 있으면 문을 잠글 수 있어요
-                </span>
-              )}
-              <Button size="sm" variant="soft" disabled={disabled || !canLock} onClick={onLock}>
-                문 잠그기
-              </Button>
-            </>
+            <Button size="sm" variant="soft" disabled={disabled} onClick={onLock}>
+              문 잠그기
+            </Button>
           )}
         </div>
       </div>

@@ -18,7 +18,7 @@ export interface FloorPlanProps {
 export function FloorPlan({ places, imagePath, disabled, onEnter, children }: FloorPlanProps) {
   const block = !imagePath && 'bg-surface-raised';
   return (
-    <div className="relative aspect-[7/5] w-full overflow-hidden rounded-lg bg-surface">
+    <div className="@container relative aspect-[7/5] w-full overflow-hidden rounded-lg bg-surface">
       {imagePath && (
         <Image src={imagePath} alt="" fill unoptimized loading="eager" className="object-cover" />
       )}
@@ -34,10 +34,7 @@ export function FloorPlan({ places, imagePath, disabled, onEnter, children }: Fl
           return (
             <section key={place.id} aria-label={place.name} className="absolute p-1" style={area}>
               <div
-                className={cn(
-                  'flex size-full flex-col items-center gap-2 overflow-auto rounded-md p-3',
-                  block,
-                )}
+                className={cn('flex size-full flex-col items-center gap-2 rounded-md p-1', block)}
               >
                 <h2 className="text-title">{place.name}</h2>
                 {children}
@@ -53,12 +50,12 @@ export function FloorPlan({ places, imagePath, disabled, onEnter, children }: Fl
               disabled={disabled || locked}
               onClick={() => onEnter(place.id)}
               className={cn(
-                'group flex size-full flex-col items-center justify-center gap-2 rounded-md transition-colors duration-150',
+                'group flex size-full flex-col items-center justify-center gap-2 rounded-md',
                 block,
-                locked ? 'cursor-not-allowed' : 'hover:bg-ink/10',
+                locked && 'cursor-not-allowed',
               )}
             >
-              <span className="rounded-md bg-bg/85 px-4 py-1.5 text-body font-medium text-ink group-enabled:group-hover:bg-accent-soft">
+              <span className="rounded-md bg-bg/85 px-4 py-1.5 text-body font-medium text-ink transition-colors duration-150 group-enabled:group-hover:bg-accent-soft">
                 {place.name}
               </span>
               {locked && (
