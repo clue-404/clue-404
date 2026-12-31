@@ -102,7 +102,7 @@ export function DashboardBoard({ dashboard, edit, onOpen, empty }: DashboardBoar
           aria-hidden
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
-          className="absolute inset-0 size-full text-line-strong"
+          className="absolute inset-0 size-full text-ink-muted"
         >
           {dashboard.links.map(({ fromId, toId }) => {
             const from = positions.get(fromId);

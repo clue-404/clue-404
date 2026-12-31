@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { getDashboard, getDiscussion } from '@/apis/discussion';
 import { getRoom, getRoomPlayers } from '@/apis/rooms';
+import { GameTheme } from '@/components/layout/GameTheme';
 import { DiscussionPanel } from '@/components/discussion/DiscussionPanel';
 import { dashboardQueryKey } from '@/hooks/useDashboardQuery';
 import { discussionQueryKey } from '@/hooks/useDiscussionQuery';
@@ -46,7 +47,9 @@ export default async function DiscussionPage({
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <DiscussionPanel code={code} roomId={room.id} myId={myId} round={round} />
+      <GameTheme>
+        <DiscussionPanel code={code} roomId={room.id} myId={myId} round={round} />
+      </GameTheme>
     </HydrationBoundary>
   );
 }

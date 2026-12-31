@@ -38,7 +38,13 @@ export function DashboardTray({
             <p className="text-body-sm text-ink-muted">가진 카드를 모두 올렸어요.</p>
           )}
           {unplacedClues.map((c) => (
-            <Button key={c.id} size="sm" disabled={disabled} onClick={() => onAddClue(c.id)}>
+            <Button
+              key={c.id}
+              size="sm"
+              variant="soft"
+              disabled={disabled}
+              onClick={() => onAddClue(c.id)}
+            >
               {c.title}
             </Button>
           ))}
@@ -57,7 +63,7 @@ export function DashboardTray({
             onChange={(e) => setNote(e.target.value)}
             className="h-8 min-w-0 flex-1 rounded-md bg-surface-raised px-3 text-body-sm text-ink placeholder:text-ink-muted"
           />
-          <Button type="submit" size="sm" disabled={disabled || !note.trim()}>
+          <Button type="submit" size="sm" variant="soft" disabled={disabled || !note.trim()}>
             메모 올리기
           </Button>
         </div>

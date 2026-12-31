@@ -160,7 +160,7 @@ export function DiscussionPanel({ code, roomId, myId, round }: DiscussionPanelPr
               </Button>
             )}
             {!isMine && (
-              <Button size="sm" onClick={() => view(myId)}>
+              <Button size="sm" variant="soft" onClick={() => view(myId)}>
                 내 대시보드로
               </Button>
             )}
@@ -250,7 +250,9 @@ export function DiscussionPanel({ code, roomId, myId, round }: DiscussionPanelPr
           <p className="text-body whitespace-pre-line text-ink">
             {opened.clue?.body ?? opened.note}
           </p>
-          <Button onClick={() => setOpened(null)}>닫기</Button>
+          <Button variant="soft" onClick={() => setOpened(null)}>
+            닫기
+          </Button>
         </Modal>
       )}
     </>

@@ -17,7 +17,7 @@ export interface DashboardCardProps {
   onOpen: () => void;
 }
 
-const actionStyles = 'rounded-sm px-1.5 py-0.5 text-caption hover:bg-bg';
+const actionStyles = 'rounded-sm px-1.5 py-0.5 text-caption hover:brightness-75';
 
 /** 대시보드에 놓인 카드나 메모 한 장 */
 export function DashboardCard({ item, actions, onOpen }: DashboardCardProps) {
@@ -26,7 +26,7 @@ export function DashboardCard({ item, actions, onOpen }: DashboardCardProps) {
     <article
       className={cn(
         'flex w-44 flex-col rounded-md',
-        actions && !isPublic ? 'bg-surface-raised' : 'bg-line',
+        isPublic ? 'bg-paper text-on-paper' : 'bg-card-back text-ink',
         actions?.linking && 'outline-2 outline-accent-text',
       )}
     >
@@ -41,15 +41,8 @@ export function DashboardCard({ item, actions, onOpen }: DashboardCardProps) {
           actions && 'cursor-grab touch-none select-none active:cursor-grabbing',
         )}
       >
-        {clue && <span className="text-body-sm font-medium text-ink">{clue.title}</span>}
-        <span
-          className={cn(
-            'line-clamp-3 text-caption break-words',
-            clue ? 'text-ink-muted' : 'text-ink',
-          )}
-        >
-          {clue?.body ?? note}
-        </span>
+        {clue && <span className="text-body-sm font-medium">{clue.title}</span>}
+        <span className={cn('line-clamp-3 text-caption break-words')}>{clue?.body ?? note}</span>
       </button>
       {actions && (
         <div className="flex items-center justify-between gap-1 px-1.5 pb-1.5">
@@ -57,23 +50,15 @@ export function DashboardCard({ item, actions, onOpen }: DashboardCardProps) {
             type="button"
             aria-pressed={isPublic}
             onClick={actions.onToggleVisibility}
-            className={cn(actionStyles, isPublic ? 'text-accent-text' : 'text-ink-muted')}
+            className={cn(actionStyles, 'font-medium')}
           >
             {isPublic ? '모두에게 보임' : '나만 보임'}
           </button>
           <span className="flex">
-            <button
-              type="button"
-              onClick={actions.onLink}
-              className={cn(actionStyles, 'text-ink-muted')}
-            >
+            <button type="button" onClick={actions.onLink} className={actionStyles}>
               {actions.linking ? '취소' : '잇기'}
             </button>
-            <button
-              type="button"
-              onClick={actions.onRemove}
-              className={cn(actionStyles, 'text-ink-muted')}
-            >
+            <button type="button" onClick={actions.onRemove} className={actionStyles}>
               치우기
             </button>
           </span>

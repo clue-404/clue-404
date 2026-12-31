@@ -32,10 +32,10 @@ export function SpeakerButton({
       className={cn(
         'flex h-full w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-[filter] duration-150',
         'enabled:hover:brightness-125',
-        selected ? 'bg-surface-raised' : 'bg-surface',
+        selected ? 'bg-accent-soft' : 'bg-surface',
       )}
     >
-      <Portrait name={name} shape="avatar" className="bg-line!" />
+      <Portrait name={name} shape="avatar" className="bg-portrait! text-on-paper!" />
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-body-sm font-medium text-ink">
           {name}
