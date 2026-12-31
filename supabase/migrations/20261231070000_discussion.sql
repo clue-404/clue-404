@@ -12,7 +12,7 @@
 -- - get_dashboard: 남의 대시보드는 토론 중에만, 모두에게 보이기로 한 것만 준다.
 --   내용을 가진 카드는 지금 그 사람의 것일 때만 보인다.
 --
--- 카드 표(room_clues, scenario_clues)는 조사(#17) 마이그레이션이 만든다.
+-- 카드 표(room_clues, shared_clue_copies, scenario_clues)와 player_clues 함수는 조사(#17) 마이그레이션이 만든다.
 
 -- 표 ------------------------------------------------------------------------
 
@@ -73,7 +73,8 @@ create table public.dashboard_items (
   room_id uuid not null,
   user_id uuid not null default auth.uid(),
   clue_id text,
-  note text check (char_length(note) between 1 and 200),
+  -- 빈 포스트잇을 먼저 꺼내고 그 위에 쓰므로 비어 있을 수 있다.
+  note text check (char_length(note) <= 200),
   x numeric not null check (x between 0 and 100),
   y numeric not null check (y between 0 and 100),
   is_public boolean not null default false,
@@ -533,9 +534,8 @@ begin
     coalesce(array_agg(i.id), '{}')
     into v_items, v_item_ids
     from public.dashboard_items i
-    left join public.room_clues rc
-      on rc.room_id = i.room_id and rc.clue_id = i.clue_id and rc.owner_id = i.user_id
-    left join public.scenario_clues c on c.scenario_id = v_scenario_id and c.id = rc.clue_id
+    left join public.player_clues(v_room_id, p_user_id) pc on pc.clue_id = i.clue_id
+    left join public.scenario_clues c on c.scenario_id = v_scenario_id and c.id = pc.clue_id
     where i.room_id = v_room_id and i.user_id = p_user_id
       and (v_is_mine or i.is_public)
       -- 거래로 넘긴 카드는 대시보드에서도 사라진다.
@@ -554,12 +554,11 @@ begin
       select coalesce(jsonb_agg(jsonb_build_object(
         'id', c.id, 'title', c.title, 'body', c.body, 'imagePath', c.image_path
       ) order by c.sort_order, c.id), '[]'::jsonb)
-      from public.room_clues rc
-      join public.scenario_clues c on c.scenario_id = v_scenario_id and c.id = rc.clue_id
-      where rc.room_id = v_room_id and rc.owner_id = p_user_id
-        and not exists (
+      from public.player_clues(v_room_id, p_user_id) pc
+      join public.scenario_clues c on c.scenario_id = v_scenario_id and c.id = pc.clue_id
+      where not exists (
           select 1 from public.dashboard_items i
-          where i.room_id = v_room_id and i.user_id = p_user_id and i.clue_id = rc.clue_id
+          where i.room_id = v_room_id and i.user_id = p_user_id and i.clue_id = pc.clue_id
         )
     ) end
   );
