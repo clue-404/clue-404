@@ -19,7 +19,7 @@
 create table public.scenario_discussion_rules (
   scenario_id text primary key references public.scenarios (id) on delete cascade,
   -- 한 사람이 발언하는 시간(초)
-  turn_seconds int not null default 120 check (turn_seconds between 10 and 1800),
+  turn_seconds int not null default 300 check (turn_seconds between 10 and 1800),
   -- 추가 토론 투표 시간(초)
   vote_seconds int not null default 30 check (vote_seconds between 5 and 600)
 );
@@ -202,7 +202,7 @@ begin
     raise exception 'room_not_found';
   end if;
 
-  select coalesce(r.turn_seconds, 120) as turn_seconds, coalesce(r.vote_seconds, 30) as vote_seconds
+  select coalesce(r.turn_seconds, 300) as turn_seconds, coalesce(r.vote_seconds, 30) as vote_seconds
     into v_rules
     from public.rooms
     left join public.scenario_discussion_rules r on r.scenario_id = rooms.scenario_id
