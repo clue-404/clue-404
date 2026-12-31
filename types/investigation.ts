@@ -25,6 +25,8 @@ export interface InvestigationPlace {
   plan: { x: number; y: number; width: number; height: number };
   /** 문이 잠겨 있으면 풀리는 시각 */
   lockedUntil: string | null;
+  /** 문이 풀린 지 얼마 안 됐으면 다시 잠글 수 있는 시각 */
+  lockableAt: string | null;
 }
 
 export interface InvestigationPerson {

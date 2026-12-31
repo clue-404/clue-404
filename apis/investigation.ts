@@ -13,6 +13,7 @@ export type InvestigationErrorCode =
   | 'place_locked'
   | 'hall_cannot_be_locked'
   | 'already_locked'
+  | 'recently_unlocked'
   | 'clue_not_found'
   | 'clue_taken'
   | 'place_limit_reached'
@@ -40,7 +41,7 @@ export async function moveToPlace({ code, placeId }: { code: string; placeId: st
   if (error) throw error;
 }
 
-/** 지금 있는 장소의 문을 잠근다. 정해진 시간이 지나거나 누가 나가면 풀린다. */
+/** 지금 있는 장소의 문을 잠근다. 정해진 시간이 지나거나 누가 나가면 풀리고, 바로 다시 잠글 수는 없다. */
 export async function lockPlace({ code }: { code: string }) {
   const { error } = await createClient().rpc('lock_place', { p_code: code });
   if (error) throw error;
@@ -124,6 +125,7 @@ const INVESTIGATION_ERROR_MESSAGES: Partial<Record<InvestigationErrorCode, strin
   place_locked: '문이 잠겨 있어요',
   hall_cannot_be_locked: '중앙홀은 잠글 수 없어요',
   already_locked: '이미 잠긴 문이에요',
+  recently_unlocked: '방금 풀린 문은 잠시 뒤에 잠글 수 있어요',
   clue_not_found: '여기에 없는 단서예요',
   clue_taken: '다른 사람이 먼저 가져갔어요',
   place_limit_reached: '이번 조사에서는 이곳의 단서를 더 가져갈 수 없어요',

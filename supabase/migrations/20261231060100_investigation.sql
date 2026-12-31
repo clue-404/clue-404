@@ -51,6 +51,7 @@ create table public.clue_showings (
   foreign key (room_id, clue_id) references public.room_clues (room_id, clue_id) on delete cascade
 );
 
+-- 문이 풀려도 행은 남는다. locked_until이 지났으면 문이 풀린 시각이다.
 create table public.place_locks (
   room_id uuid not null references public.rooms (id) on delete cascade,
   place_id text not null,
@@ -113,6 +114,16 @@ begin
   end if;
   return v_rules;
 end;
+$$;
+
+-- 문이 풀린 뒤 다시 잠글 수 있을 때까지의 시간. 한 사람이 방을 계속 막지 못하게 한다.
+create function public.lock_cooldown()
+returns interval
+language sql
+immutable
+set search_path = ''
+as $$
+  select interval '30 seconds';
 $$;
 
 -- 지금 조사 중인 참가자인지 검사하고 방을 잠근다.
@@ -237,7 +248,8 @@ begin
     where room_id = v.room_id and v_user_id in (from_user_id, to_user_id);
 
   -- 문을 열고 나가므로 안에 남은 사람이 있어도 잠금이 풀린다.
-  delete from public.place_locks where room_id = v.room_id and place_id = v.place_id;
+  update public.place_locks set locked_until = clock_timestamp()
+    where room_id = v.room_id and place_id = v.place_id and locked_until > clock_timestamp();
 
   perform public.notify_investigation_changed(v.room_id);
 end;
@@ -267,6 +279,13 @@ begin
   ) then
     raise exception 'already_locked';
   end if;
+  if exists (
+    select 1 from public.place_locks
+    where room_id = v.room_id and place_id = v.place_id
+      and locked_until + public.lock_cooldown() > clock_timestamp()
+  ) then
+    raise exception 'recently_unlocked';
+  end if;
 
   insert into public.place_locks (room_id, place_id, locked_until)
   values (
@@ -291,7 +310,8 @@ declare
   v record;
 begin
   v := public.lock_investigation(p_code);
-  delete from public.place_locks where room_id = v.room_id and place_id = v.place_id;
+  update public.place_locks set locked_until = clock_timestamp()
+    where room_id = v.room_id and place_id = v.place_id and locked_until > clock_timestamp();
   perform public.notify_investigation_changed(v.room_id);
 end;
 $$;
@@ -562,11 +582,14 @@ begin
         'plan', jsonb_build_object(
           'x', p.plan_x, 'y', p.plan_y, 'width', p.plan_width, 'height', p.plan_height
         ),
-        'lockedUntil', l.locked_until
+        'lockedUntil', case when l.locked_until > clock_timestamp() then l.locked_until end,
+        'lockableAt', case when l.locked_until <= clock_timestamp()
+          then l.locked_until + public.lock_cooldown() end
       ) order by p.sort_order), '[]'::jsonb)
       from public.scenario_places p
       left join public.place_locks l
-        on l.room_id = v_room.id and l.place_id = p.id and l.locked_until > clock_timestamp()
+        on l.room_id = v_room.id and l.place_id = p.id
+          and l.locked_until + public.lock_cooldown() > clock_timestamp()
       where p.scenario_id = v_room.scenario_id
     ),
     -- 같은 장소에 있는 사람. tradingWith는 말풍선에 쓴다.
@@ -665,6 +688,7 @@ $$;
 revoke execute on function
   public.notify_investigation_changed(uuid),
   public.scenario_rules_of(text),
+  public.lock_cooldown(),
   public.lock_investigation(text),
   public.start_investigation(uuid, int)
   from public, anon, authenticated;
