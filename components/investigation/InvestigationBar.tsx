@@ -1,4 +1,5 @@
 import { cn } from '@/utils/cn';
+import { formatSeconds } from '@/utils/time';
 
 export interface InvestigationBarProps {
   label: string;
@@ -8,10 +9,6 @@ export interface InvestigationBarProps {
 }
 
 const WARN_SECONDS = 60;
-
-export function formatSeconds(seconds: number) {
-  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-}
 
 /** 조사 화면 맨 위의 단계 이름, 남은 시간, 토큰 */
 export function InvestigationBar({ label, remaining, tokens }: InvestigationBarProps) {

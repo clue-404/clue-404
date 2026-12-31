@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { Button } from '@/components/common';
-import { formatSeconds } from '@/components/investigation/InvestigationBar';
 import type { InvestigationPlace } from '@/types';
+import { formatSeconds } from '@/utils/time';
 
 export interface PlaceSceneProps {
   place: InvestigationPlace;
