@@ -23,6 +23,42 @@ export type Database = {
   };
   public: {
     Tables: {
+      room_messages: {
+        Row: {
+          body: string;
+          created_at: string;
+          id: number;
+          nickname: string;
+          room_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          id?: never;
+          nickname: string;
+          room_id: string;
+          user_id: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          id?: never;
+          nickname?: string;
+          room_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'room_messages_room_id_fkey';
+            columns: ['room_id'];
+            isOneToOne: false;
+            referencedRelation: 'rooms';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       room_players: {
         Row: {
           character_id: string | null;
@@ -166,6 +202,23 @@ export type Database = {
       join_room: { Args: { p_code: string; p_nickname: string }; Returns: string };
       leave_room: { Args: { p_code: string }; Returns: undefined };
       select_character: { Args: { p_character_id?: string; p_code: string }; Returns: undefined };
+      send_message: {
+        Args: { p_body: string; p_code: string };
+        Returns: {
+          body: string;
+          created_at: string;
+          id: number;
+          nickname: string;
+          room_id: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'room_messages';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
     };
     Enums: {
       [_ in never]: never;
