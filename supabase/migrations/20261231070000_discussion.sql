@@ -403,6 +403,28 @@ begin
 end;
 $$;
 
+-- 넘긴 카드는 대시보드에서도 치운다. 남겨 두면 나중에 되돌려받았을 때 예전에 공개한 그대로 다시 보인다.
+create function public.remove_traded_clue_from_dashboard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from public.dashboard_items
+    where room_id = old.room_id and user_id = old.owner_id and clue_id = old.clue_id;
+  return null;
+end;
+$$;
+
+revoke execute on function public.remove_traded_clue_from_dashboard()
+  from public, anon, authenticated;
+
+create trigger room_clues_owner_changed
+  after update of owner_id on public.room_clues
+  for each row when (old.owner_id is distinct from new.owner_id)
+  execute function public.remove_traded_clue_from_dashboard();
+
 -- 실행 권한 ------------------------------------------------------------------
 
 revoke execute on function
