@@ -23,6 +23,40 @@ export type Database = {
   };
   public: {
     Tables: {
+      player_notes: {
+        Row: {
+          about_user_id: string | null;
+          body: string;
+          created_at: string;
+          id: string;
+          is_suspicious: boolean;
+          phase: string;
+          room_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          about_user_id?: string | null;
+          body: string;
+          created_at?: string;
+          id?: string;
+          is_suspicious?: boolean;
+          phase: string;
+          room_id: string;
+          user_id?: string;
+        };
+        Update: {
+          about_user_id?: string | null;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          is_suspicious?: boolean;
+          phase?: string;
+          room_id?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       room_players: {
         Row: {
           is_host: boolean;
