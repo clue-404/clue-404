@@ -7,7 +7,7 @@ import { NotebookSection } from '@/components/notebook/NotebookSection';
 import { useAlbumQuery } from '@/hooks/useAlbumQuery';
 import { useNotebook } from '@/hooks/useNotebook';
 import { useRoomPlayersQuery } from '@/hooks/useRoomPlayersQuery';
-import type { Clue, NotePhase } from '@/types';
+import type { AlbumCard, NotePhase } from '@/types';
 import { getPhase } from '@/utils/game';
 
 export interface PlayerAlbumProps {
@@ -26,7 +26,7 @@ export function PlayerAlbum({ code, roomId, phase, userId, onClose }: PlayerAlbu
   const { sectionOf, failed } = useNotebook(roomId, phase);
   const name = players.find((p) => p.user_id === userId)?.nickname ?? '나간 사람';
 
-  const clues = (title: string, list: Clue[], empty: string) => (
+  const clues = (title: string, list: AlbumCard[], empty: string) => (
     <Group title={title}>
       {list.length === 0 ? (
         <p className="text-body-sm text-ink-muted">{empty}</p>

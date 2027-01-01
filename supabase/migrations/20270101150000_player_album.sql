@@ -121,6 +121,7 @@ begin
     'publicClues', (
       select coalesce(jsonb_agg(jsonb_build_object(
         'id', c.id, 'title', c.title, 'body', c.body, 'imagePath', c.image_path,
+        'isShared', c.kind = 'shared',
         'requestable', public.can_request_clue(v_room_id, auth.uid(), p_user_id, c.id)
       ) order by c.sort_order, c.id), '[]'::jsonb)
       from public.scenario_clues c
@@ -128,7 +129,8 @@ begin
     ),
     'shownClues', (
       select coalesce(jsonb_agg(jsonb_build_object(
-        'id', c.id, 'title', c.title, 'body', c.body, 'imagePath', c.image_path
+        'id', c.id, 'title', c.title, 'body', c.body, 'imagePath', c.image_path,
+        'isShared', c.kind = 'shared'
       ) order by c.sort_order, c.id), '[]'::jsonb)
       from public.scenario_clues c
       where c.scenario_id = v_scenario_id and c.id = any (v_shown_ids)
