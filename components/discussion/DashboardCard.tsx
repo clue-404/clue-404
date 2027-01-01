@@ -66,7 +66,9 @@ export function DashboardCard({ item, actions, onOpen }: DashboardCardProps) {
           <span
             className={cn(
               'text-caption break-words',
-              note === null ? 'line-clamp-3' : 'line-clamp-8 whitespace-pre-line',
+              note === null
+                ? 'line-clamp-12 whitespace-pre-line'
+                : 'line-clamp-8 whitespace-pre-line',
             )}
           >
             {clue?.body ?? (note || '빈 포스트잇')}

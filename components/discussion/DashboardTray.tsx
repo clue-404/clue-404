@@ -23,7 +23,12 @@ export function DashboardTray() {
         포스트잇
       </Button>
       <section className="flex min-w-0 flex-1 flex-col gap-2">
-        <h3 className="text-body-sm font-medium">아직 안 올린 카드</h3>
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <h3 className="text-body-sm font-medium">아직 안 올린 카드</h3>
+          <p className="text-caption text-ink-muted">
+            나만 볼 수 있어요. 올려도 처음엔 나만 보여요
+          </p>
+        </div>
         <div className="flex flex-wrap gap-2">
           {unplacedClues.length === 0 && (
             <p className="text-body-sm text-ink-muted">가진 카드를 모두 올렸어요.</p>

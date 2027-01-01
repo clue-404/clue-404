@@ -33,9 +33,7 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowDown: [0, KEY_STEP],
 };
 
-// 카드가 대시보드 밖으로 나가지 않게 한다.
-const clampX = (x: number) => Math.min(90, Math.max(10, x));
-const clampY = (y: number) => Math.min(88, Math.max(12, y));
+const clamp = (percent: number) => Math.min(100, Math.max(0, percent));
 
 /** 카드와 메모를 자유롭게 놓고 선으로 잇는 판 */
 export function DashboardBoard({ dashboard, edit, onOpen, empty }: DashboardBoardProps) {
@@ -60,7 +58,10 @@ export function DashboardBoard({ dashboard, edit, onOpen, empty }: DashboardBoar
     const board = boardRef.current;
     if (!board || !edit || e.button !== 0) return;
     const target = e.currentTarget;
-    const { width, height } = board.getBoundingClientRect();
+    // 카드도 자리만큼 같이 밀리므로, 카드 크기를 뺀 만큼이 움직일 수 있는 거리다.
+    const card = target.closest('article');
+    const width = board.clientWidth - (card?.offsetWidth ?? 0);
+    const height = board.clientHeight - (card?.offsetHeight ?? 0);
     const [startX, startY] = [e.clientX, e.clientY];
     let moved: { x: number; y: number } | null = null;
 
@@ -68,8 +69,8 @@ export function DashboardBoard({ dashboard, edit, onOpen, empty }: DashboardBoar
       const [dx, dy] = [ev.clientX - startX, ev.clientY - startY];
       if (!moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
       moved = {
-        x: clampX(item.x + (dx / width) * 100),
-        y: clampY(item.y + (dy / height) * 100),
+        x: clamp(item.x + (dx / width) * 100),
+        y: clamp(item.y + (dy / height) * 100),
       };
       setDrag({ id: item.id, ...moved });
     };
@@ -92,7 +93,7 @@ export function DashboardBoard({ dashboard, edit, onOpen, empty }: DashboardBoar
     const step = ARROWS[e.key];
     if (!step || !edit) return;
     e.preventDefault();
-    edit.onChange(item.id, { x: clampX(item.x + step[0]), y: clampY(item.y + step[1]) });
+    edit.onChange(item.id, { x: clamp(item.x + step[0]), y: clamp(item.y + step[1]) });
   };
 
   return (
@@ -133,17 +134,13 @@ export function DashboardBoard({ dashboard, edit, onOpen, empty }: DashboardBoar
         {items.map((item) => (
           <div
             key={item.id}
-            className={cn(
-              'absolute -translate-x-1/2 -translate-y-1/2 focus-within:z-1 hover:z-1',
-              drag?.id === item.id && 'z-1',
-            )}
-            // 화면이 좁아도 판 밖으로 잘리지 않게 한다. 너비는 176px이고 포스트잇은 높이도 같다.
+            className={cn('absolute focus-within:z-1 hover:z-1', drag?.id === item.id && 'z-1')}
+            // 자리(%)만큼 카드 자신도 밀어서, 글이 길어 카드가 커져도 판 밖으로 나가지 않는다.
+            // 선은 카드 안의 같은 % 자리에 닿는다.
             style={{
-              left: `clamp(88px, ${item.x}%, calc(100% - 88px))`,
-              top:
-                item.note === null
-                  ? `clamp(56px, ${item.y}%, calc(100% - 56px))`
-                  : `clamp(88px, ${item.y}%, calc(100% - 88px))`,
+              left: `${item.x}%`,
+              top: `${item.y}%`,
+              transform: `translate(-${item.x}%, -${item.y}%)`,
             }}
           >
             <DashboardCard

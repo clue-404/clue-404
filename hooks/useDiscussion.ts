@@ -26,11 +26,11 @@ export interface DiscussionRoom {
 /** 새로 올린 것을 놓을 자리. 왼쪽 위부터 보면서 비어 있는 곳을 고른다. */
 function nextPosition(items: Pick<DashboardItem, 'x' | 'y'>[]) {
   const slots = Array.from({ length: 12 }, (_, i) => ({
-    x: 14 + (i % 4) * 24,
-    y: 18 + Math.floor(i / 4) * 30,
+    x: (i % 4) * 33,
+    y: Math.floor(i / 4) * 50,
   }));
   const crowd = (slot: { x: number; y: number }) =>
-    items.filter((i) => Math.abs(i.x - slot.x) < 12 && Math.abs(i.y - slot.y) < 15).length;
+    items.filter((i) => Math.abs(i.x - slot.x) < 20 && Math.abs(i.y - slot.y) < 40).length;
   // 빈 곳이 없으면 가장 덜 겹치는 곳에 놓는다.
   return slots.reduce((best, slot) => (crowd(slot) < crowd(best) ? slot : best));
 }

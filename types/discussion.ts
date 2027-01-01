@@ -33,7 +33,7 @@ export interface DashboardClue {
 /** 대시보드에 올린 카드나 메모. clue와 note 중 하나만 있다. */
 export interface DashboardItem {
   id: string;
-  /** 가운데의 위치. 대시보드 전체가 100 x 100이다. */
+  /** 왼쪽 위 끝이 0, 오른쪽 아래 끝이 100이다. 100이면 카드의 끝이 대시보드 끝에 닿는다. */
   x: number;
   y: number;
   isPublic: boolean;
