@@ -5,6 +5,7 @@ import {
   BOOK_LINE_WIDTH,
   BOOK_LINES_PER_PAGE,
 } from '@/constants';
+import type { CharacterSheet } from '@/apis/characters';
 import type { BookBlock, BookRow } from '@/types';
 
 /** 글의 폭(px)을 재는 함수. 브라우저에서는 canvas로 잰다. */
@@ -82,4 +83,17 @@ export function paginateBook(blocks: BookBlock[], measure: MeasureText) {
   }
 
   return pages;
+}
+
+/** 인물 소개서를 책에 넣을 글 덩어리로 바꾼다. 묶음마다 새 쪽에서 시작하고, 본문이 빈 묶음은 넣지 않는다. */
+export function sheetToBookBlocks(sections: CharacterSheet): BookBlock[] {
+  const blocks: BookBlock[] = [];
+
+  for (const { title, body } of sections) {
+    if (body.length === 0) continue;
+    blocks.push({ kind: 'heading', text: title });
+    for (const text of body) blocks.push({ kind: 'paragraph', text });
+  }
+
+  return blocks;
 }

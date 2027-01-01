@@ -23,6 +23,39 @@ export type Database = {
   };
   public: {
     Tables: {
+      character_sheet_sections: {
+        Row: {
+          body: string[];
+          character_id: string;
+          scenario_id: string;
+          sort_order: number;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string[];
+          character_id: string;
+          scenario_id: string;
+          sort_order: number;
+          title: string;
+        };
+        Update: {
+          body?: string[];
+          character_id?: string;
+          scenario_id?: string;
+          sort_order?: number;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'character_sheet_sections_scenario_id_character_id_fkey';
+            columns: ['scenario_id', 'character_id'];
+            isOneToOne: false;
+            referencedRelation: 'scenario_characters';
+            referencedColumns: ['scenario_id', 'id'];
+          },
+        ];
+      };
       dashboard_items: {
         Row: {
           clue_id: string | null;
@@ -307,6 +340,10 @@ export type Database = {
       leave_room: { Args: { p_code: string }; Returns: undefined };
       lock_place: { Args: { p_code: string }; Returns: undefined };
       move_to_place: { Args: { p_code: string; p_place_id: string }; Returns: undefined };
+      plays_character: {
+        Args: { p_character_id: string; p_scenario_id: string };
+        Returns: boolean;
+      };
       propose_trade: {
         Args: {
           p_code: string;
