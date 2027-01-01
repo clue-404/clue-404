@@ -5,11 +5,18 @@ import { Button } from '@/components/common';
 import { ChatPanel } from '@/components/rooms/ChatPanel';
 import { cn } from '@/utils/cn';
 
+export interface ChatDockProps {
+  code: string;
+  roomId: string;
+  myId: string;
+  children: ReactNode;
+}
+
 /**
  * 대기실 채팅. 게임 단계 페이지에는 두지 않는다.
  * 데스크톱: 콘텐츠 왼쪽 칸에 항상 보인다. 모바일: 왼쪽 아래 버튼, 누르면 전체 화면.
  */
-export function ChatDock({ children }: { children: ReactNode }) {
+export function ChatDock({ code, roomId, myId, children }: ChatDockProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -24,7 +31,7 @@ export function ChatDock({ children }: { children: ReactNode }) {
         <h2 className="flex h-12 shrink-0 items-center border-b border-line px-5 text-heading">
           채팅
         </h2>
-        <ChatPanel />
+        <ChatPanel code={code} roomId={roomId} myId={myId} />
       </section>
 
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
@@ -52,7 +59,7 @@ export function ChatDock({ children }: { children: ReactNode }) {
               닫기
             </Button>
           </div>
-          <ChatPanel />
+          <ChatPanel code={code} roomId={roomId} myId={myId} />
         </div>
       )}
     </div>
