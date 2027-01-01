@@ -1,4 +1,5 @@
 export * from './book';
+export * from './chat';
 export * from './game';
 export * from './investigation';
 export * from './note';
