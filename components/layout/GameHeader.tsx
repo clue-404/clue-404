@@ -45,7 +45,9 @@ export function GameHeader({ code, phase, isHost = false }: GameHeaderProps) {
           ))}
         </ol>
 
-        {current.seconds && <PhaseCountdown code={code} total={current.seconds} />}
+        {current.seconds && (
+          <PhaseCountdown code={code} label={current.label} total={current.seconds} />
+        )}
       </div>
     </header>
   );
