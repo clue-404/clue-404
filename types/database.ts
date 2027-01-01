@@ -606,6 +606,8 @@ export type Database = {
           created_at: string;
           host_id: string;
           id: string;
+          phase: string;
+          phase_ends_at: string | null;
           scenario_id: string;
           status: string;
         };
@@ -615,6 +617,8 @@ export type Database = {
           created_at?: string;
           host_id: string;
           id?: string;
+          phase?: string;
+          phase_ends_at?: string | null;
           scenario_id: string;
           status?: string;
         };
@@ -623,6 +627,8 @@ export type Database = {
           created_at?: string;
           host_id?: string;
           id?: string;
+          phase?: string;
+          phase_ends_at?: string | null;
           scenario_id?: string;
           status?: string;
         };
@@ -746,6 +752,33 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'scenario_discussion_rules_scenario_id_fkey';
+            columns: ['scenario_id'];
+            isOneToOne: true;
+            referencedRelation: 'scenarios';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      scenario_phase_rules: {
+        Row: {
+          briefing_seconds: number;
+          scenario_id: string;
+          vote_seconds: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          briefing_seconds?: number;
+          scenario_id: string;
+          vote_seconds?: number;
+        };
+        Update: {
+          briefing_seconds?: number;
+          scenario_id?: string;
+          vote_seconds?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'scenario_phase_rules_scenario_id_fkey';
             columns: ['scenario_id'];
             isOneToOne: true;
             referencedRelation: 'scenarios';
@@ -997,6 +1030,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      advance_phase: { Args: { p_code: string; p_from: string }; Returns: string };
       answer_trade: {
         Args: { p_accept: boolean; p_code: string; p_trade_id: string };
         Returns: undefined;
@@ -1017,6 +1051,7 @@ export type Database = {
       };
       draw_clue: { Args: { p_clue_id: string; p_code: string }; Returns: undefined };
       end_my_turn: { Args: { p_code: string }; Returns: undefined };
+      enter_phase: { Args: { p_phase: string; p_room_id: string }; Returns: undefined };
       finish_turn: { Args: { p_room_id: string; p_turn_ends_at: string }; Returns: undefined };
       get_dashboard: { Args: { p_code: string; p_user_id: string }; Returns: Json };
       get_discussion: { Args: { p_code: string }; Returns: Json };
@@ -1110,6 +1145,7 @@ export type Database = {
         Returns: Record<string, unknown>;
       };
       start_discussion: { Args: { p_room_id: string; p_round: number }; Returns: undefined };
+      start_game: { Args: { p_code: string }; Returns: undefined };
       start_investigation: { Args: { p_room_id: string; p_round: number }; Returns: undefined };
       stay_in_discussion: { Args: { p_code: string }; Returns: undefined };
       submit_vote: { Args: { p_character_id: string; p_code: string }; Returns: undefined };
