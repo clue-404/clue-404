@@ -209,7 +209,13 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      answer_trade: {
+        Args: { p_accept: boolean; p_code: string; p_trade_id: string };
+        Returns: undefined;
+      };
       create_room: { Args: { p_scenario_id: string }; Returns: string };
+      draw_clue: { Args: { p_clue_id: string; p_code: string }; Returns: undefined };
+      get_investigation: { Args: { p_code: string }; Returns: Json };
       end_my_turn: { Args: { p_code: string }; Returns: undefined };
       stay_in_discussion: { Args: { p_code: string }; Returns: undefined };
       get_dashboard: { Args: { p_code: string; p_user_id: string }; Returns: Json };
@@ -217,6 +223,25 @@ export type Database = {
       is_room_member: { Args: { p_room_id: string }; Returns: boolean };
       join_room: { Args: { p_code: string; p_nickname: string }; Returns: string };
       leave_room: { Args: { p_code: string }; Returns: undefined };
+      lock_place: { Args: { p_code: string }; Returns: undefined };
+      move_to_place: { Args: { p_code: string; p_place_id: string }; Returns: undefined };
+      propose_trade: {
+        Args: {
+          p_code: string;
+          p_give_clue_ids?: string[];
+          p_give_tokens?: number;
+          p_take_clue_ids?: string[];
+          p_take_tokens?: number;
+          p_to_user_id: string;
+        };
+        Returns: string;
+      };
+      show_clue: {
+        Args: { p_clue_id: string; p_code: string; p_to_user_id: string };
+        Returns: undefined;
+      };
+      take_shared_clue: { Args: { p_clue_id: string; p_code: string }; Returns: undefined };
+      unlock_place: { Args: { p_code: string }; Returns: undefined };
       vote_more_discussion: { Args: { p_agree: boolean; p_code: string }; Returns: undefined };
       vote_skip_speaker: {
         Args: { p_agree: boolean; p_code: string; p_speaker_id: string };

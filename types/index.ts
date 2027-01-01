@@ -1,5 +1,6 @@
 export * from './discussion';
 export * from './game';
+export * from './investigation';
 export * from './note';
 export * from './room';
 export * from './scenario';
