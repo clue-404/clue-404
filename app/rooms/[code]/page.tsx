@@ -9,6 +9,7 @@ import { JoinRoomModal } from '@/components/rooms/JoinRoomModal';
 import { LeaveRoomButton } from '@/components/rooms/LeaveRoomButton';
 import { RulesButton } from '@/components/rooms/RulesButton';
 import { WaitingRoomPanel } from '@/components/rooms/WaitingRoomPanel';
+import { roomMessagesQueryOptions } from '@/hooks/useRoomMessagesQuery';
 import { roomPlayersQueryKey } from '@/hooks/useRoomPlayersQuery';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import { createClient } from '@/lib/supabase/server';
@@ -41,6 +42,7 @@ export default async function RoomPage({ params }: PageProps<'/rooms/[code]'>) {
       queryKey: roomPlayersQueryKey(code),
       queryFn: () => getRoomPlayers(supabase, room.id),
     }),
+    queryClient.prefetchInfiniteQuery(roomMessagesQueryOptions(code, room.id, () => supabase)),
   ]);
 
   // TODO: 시나리오 소개와 진행 방식은 아직 목업이다.
@@ -48,47 +50,50 @@ export default async function RoomPage({ params }: PageProps<'/rooms/[code]'>) {
   const rules = mockScenario;
 
   return (
-    <ChatDock>
-      <header className="border-b border-line">
-        <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 py-3">
-          <div>
-            <LeaveRoomButton code={code} isHost={room.host_id === myId} />
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <ChatDock code={code} roomId={room.id} myId={myId}>
+        <header className="border-b border-line">
+          <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 py-3">
+            <div>
+              <LeaveRoomButton code={code} roomId={room.id} myId={myId} />
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-heading tracking-widest text-ink">{code}</span>
+              <CopyCodeButton code={code} />
+            </div>
+            <div className="flex min-w-0 items-center justify-end gap-2">
+              <p className="hidden truncate text-caption text-ink-muted sm:block">
+                {scenario.title}
+              </p>
+              <RulesButton>
+                <ul className="flex flex-col gap-2 text-body-sm text-ink-muted">
+                  <li>턴 {rules.turns}번이 끝나면 범인을 투표해요.</li>
+                  <li>
+                    턴마다 개인방({rules.rooms.join(', ')})이나 공유방으로 이동해 단서를 찾아요.
+                  </li>
+                  <li>
+                    턴마다 토큰 {rules.tokensPerTurn}개를 받아요. 일반 카드는{' '}
+                    {rules.cardCost.normal}
+                    개, 중요한 카드는 {rules.cardCost.important}개가 들어요.
+                  </li>
+                  <li>남은 토큰은 다음 턴으로 넘어가지 않아요.</li>
+                </ul>
+              </RulesButton>
+            </div>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-heading tracking-widest text-ink">{code}</span>
-            <CopyCodeButton code={code} />
-          </div>
-          <div className="flex min-w-0 items-center justify-end gap-2">
-            <p className="hidden truncate text-caption text-ink-muted sm:block">{scenario.title}</p>
-            <RulesButton>
-              <ul className="flex flex-col gap-2 text-body-sm text-ink-muted">
-                <li>턴 {rules.turns}번이 끝나면 범인을 투표해요.</li>
-                <li>
-                  턴마다 개인방({rules.rooms.join(', ')})이나 공유방으로 이동해 단서를 찾아요.
-                </li>
-                <li>
-                  턴마다 토큰 {rules.tokensPerTurn}개를 받아요. 일반 카드는 {rules.cardCost.normal}
-                  개, 중요한 카드는 {rules.cardCost.important}개가 들어요.
-                </li>
-                <li>남은 토큰은 다음 턴으로 넘어가지 않아요.</li>
-              </ul>
-            </RulesButton>
-          </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="flex w-full flex-1 flex-col gap-8 px-6 pt-6">
-        <section className="flex flex-col gap-2 rounded-lg border border-line bg-surface-raised px-6 py-5">
-          <CardLabel>Case file · {code}</CardLabel>
-          <h1 className="text-title">{scenario.title}</h1>
-          {summary && <p className="max-w-2xl text-body text-ink-muted">{summary.logline}</p>}
-          <p className="text-caption text-ink-muted">
-            {scenario.max_players}인
-            {summary && ` · ${summary.turns}턴과 최종 투표 · 약 ${summary.minutes}분`}
-          </p>
-        </section>
+        <main className="flex w-full flex-1 flex-col gap-8 px-6 pt-6">
+          <section className="flex flex-col gap-2 rounded-lg border border-line bg-surface-raised px-6 py-5">
+            <CardLabel>Case file · {code}</CardLabel>
+            <h1 className="text-title">{scenario.title}</h1>
+            {summary && <p className="max-w-2xl text-body text-ink-muted">{summary.logline}</p>}
+            <p className="text-caption text-ink-muted">
+              {scenario.max_players}인
+              {summary && ` · ${summary.turns}턴과 최종 투표 · 약 ${summary.minutes}분`}
+            </p>
+          </section>
 
-        <HydrationBoundary state={dehydrate(queryClient)}>
           <WaitingRoomPanel
             code={code}
             roomId={room.id}
@@ -96,8 +101,8 @@ export default async function RoomPage({ params }: PageProps<'/rooms/[code]'>) {
             maxPlayers={scenario.max_players}
             characters={characters}
           />
-        </HydrationBoundary>
-      </main>
-    </ChatDock>
+        </main>
+      </ChatDock>
+    </HydrationBoundary>
   );
 }
