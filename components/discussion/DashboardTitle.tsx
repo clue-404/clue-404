@@ -23,8 +23,7 @@ export function DashboardTitle() {
       )}
       {isMine && discussion.speakerId === myId && (
         <p className="text-body-sm text-accent-text">
-          모두의 화면에 내 대시보드가 먼저 열려요. &lsquo;모두에게 보이기&rsquo;를 누른 것만 남에게
-          보여요.
+          모두의 화면에 내 대시보드가 먼저 열려요. &lsquo;모두 공개&rsquo;를 켠 것만 남에게 보여요.
         </p>
       )}
     </>
