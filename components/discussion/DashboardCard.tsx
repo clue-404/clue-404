@@ -79,12 +79,11 @@ export function DashboardCard({ item, actions, onOpen }: DashboardCardProps) {
         <div className="flex items-center justify-between gap-1 px-1.5 pb-1.5">
           <button
             type="button"
-            aria-pressed={isPublic}
             disabled={actions.saving}
             onClick={actions.onToggleVisibility}
             className={cn(actionStyles, 'font-medium')}
           >
-            {actions.saving ? '바꾸는 중' : isPublic ? '모두에게 보임' : '나만 보임'}
+            {actions.saving ? '바꾸는 중' : isPublic ? '나만 보기' : '모두에게 보이기'}
           </button>
           <span className="flex">
             <button type="button" onClick={actions.onLink} className={actionStyles}>
