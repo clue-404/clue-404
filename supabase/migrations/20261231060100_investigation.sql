@@ -21,6 +21,9 @@ create table public.investigation_players (
   user_id uuid not null,
   place_id text not null,
   tokens int not null check (tokens >= 0),
+  -- 기다리던 거래가 어떻게 끝났는지. 다음 거래를 제안하거나 조사가 새로 시작되면 비운다.
+  trade_result text check (trade_result in ('accepted', 'rejected', 'cancelled')),
+  trade_partner_id uuid,
   primary key (room_id, user_id),
   foreign key (room_id, user_id)
     references public.room_players (room_id, user_id) on delete cascade
@@ -192,6 +195,41 @@ begin
 end;
 $$;
 
+-- 거래가 끝난 것을 상대에게 알려 줄 수 있게 남긴다.
+create function public.record_trade_result(
+  p_room_id uuid, p_user_id uuid, p_partner_id uuid, p_result text
+)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.investigation_players
+    set trade_result = p_result, trade_partner_id = p_partner_id
+    where room_id = p_room_id and user_id = p_user_id;
+$$;
+
+-- 이 카드를 거래로 달라고 할 수 있는지. 상대가 이번 조사에서 나에게 보여준, 아직 상대의 것인 카드만 된다.
+-- 그래서 상대가 무엇을 가졌는지 제안을 넣어 보며 알아낼 수 없다.
+create function public.can_request_clue(
+  p_room_id uuid, p_viewer_id uuid, p_owner_id uuid, p_clue_id text
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.room_clues c
+    join public.clue_showings s on s.room_id = c.room_id and s.clue_id = c.clue_id
+    join public.investigations i on i.room_id = c.room_id and i.round = s.round
+    where c.room_id = p_room_id and c.clue_id = p_clue_id and c.owner_id = p_owner_id
+      and s.viewer_id = p_viewer_id and s.shown_by = p_owner_id
+  );
+$$;
+
 -- 조사 시작 ------------------------------------------------------------------
 
 -- 모두 중앙홀에 세우고 토큰을 새로 준다. 뽑은 카드는 다음 조사까지 그대로 가진다.
@@ -232,7 +270,8 @@ begin
   select p_room_id, user_id, v_hall_id, v_rules.tokens_per_round
     from public.room_players where room_id = p_room_id
   on conflict (room_id, user_id)
-    do update set place_id = excluded.place_id, tokens = excluded.tokens;
+    do update set place_id = excluded.place_id, tokens = excluded.tokens,
+      trade_result = null, trade_partner_id = null;
 
   perform public.notify_investigation_changed(p_room_id);
 end;
@@ -249,6 +288,7 @@ as $$
 declare
   v record;
   v_user_id uuid := auth.uid();
+  v_partner_id uuid;
 begin
   v := public.lock_investigation(p_code);
 
@@ -271,8 +311,15 @@ begin
     where room_id = v.room_id and user_id = v_user_id;
 
   -- 자리를 떠나면 답을 기다리던 거래는 없던 일이 된다.
-  delete from public.trades
-    where room_id = v.room_id and v_user_id in (from_user_id, to_user_id);
+  with gone as (
+    delete from public.trades
+      where room_id = v.room_id and v_user_id in (from_user_id, to_user_id)
+      returning case when from_user_id = v_user_id then to_user_id else from_user_id end as partner_id
+  )
+  select partner_id into v_partner_id from gone;
+  if found then
+    perform public.record_trade_result(v.room_id, v_partner_id, v_user_id, 'cancelled');
+  end if;
 
   -- 문을 열고 나가므로 안에 남은 사람이 있어도 잠금이 풀린다.
   update public.place_locks set locked_until = clock_timestamp()
@@ -382,6 +429,7 @@ declare
   v record;
   v_user_id uuid := auth.uid();
   v_cost int;
+  v_partner_id uuid;
 begin
   v := public.lock_investigation(p_code);
 
@@ -418,7 +466,11 @@ begin
 
   -- 주겠다고 한 토큰이 모자라게 되면 그 제안은 거둔다.
   delete from public.trades
-    where room_id = v.room_id and from_user_id = v_user_id and give_tokens > v.tokens - v_cost;
+    where room_id = v.room_id and from_user_id = v_user_id and give_tokens > v.tokens - v_cost
+    returning to_user_id into v_partner_id;
+  if found then
+    perform public.record_trade_result(v.room_id, v_partner_id, v_user_id, 'cancelled');
+  end if;
 
   perform public.notify_investigation_changed(v.room_id);
 end;
@@ -461,8 +513,7 @@ $$;
 -- 거래 ----------------------------------------------------------------------
 
 -- 카드와 토큰을 주고 카드와 토큰을 받자고 제안한다. 받을 것을 비우면 그냥 주는 것이다.
--- 상대 카드는 이번 조사에서 상대가 나에게 보여준 것만 달라고 할 수 있다.
--- 그래서 상대가 무엇을 가졌는지 제안을 넣어 보며 알아낼 수 없다.
+-- 상대 카드는 can_request_clue가 허락하는 것만 달라고 할 수 있다.
 create function public.propose_trade(
   p_code text,
   p_to_user_id uuid,
@@ -512,13 +563,10 @@ begin
   ) <> cardinality(v_give) then
     raise exception 'clue_not_owned';
   end if;
-  if (
-    select count(*)
-    from public.clue_showings s
-    join public.room_clues c on c.room_id = s.room_id and c.clue_id = s.clue_id
-    where s.room_id = v.room_id and s.viewer_id = v_user_id and s.shown_by = p_to_user_id
-      and s.round = v.round and c.owner_id = p_to_user_id and s.clue_id = any (v_take)
-  ) <> cardinality(v_take) then
+  if exists (
+    select 1 from unnest(v_take) as t (clue_id)
+    where not public.can_request_clue(v.room_id, v_user_id, p_to_user_id, t.clue_id)
+  ) then
     raise exception 'clue_not_shown';
   end if;
 
@@ -529,6 +577,8 @@ begin
     v.room_id, v_user_id, p_to_user_id, v_give, p_give_tokens, v_take, p_take_tokens
   )
   returning id into v_trade_id;
+  update public.investigation_players set trade_result = null, trade_partner_id = null
+    where room_id = v.room_id and user_id in (v_user_id, p_to_user_id);
 
   perform public.notify_investigation_changed(v.room_id);
   return v_trade_id;
@@ -580,6 +630,16 @@ begin
       end
       where room_id = v.room_id
         and clue_id = any (v_trade.give_clue_ids || v_trade.take_clue_ids);
+  end if;
+
+  -- 답한 사람은 이미 아니까 상대에게만 알린다.
+  if v_trade.to_user_id = v_user_id then
+    perform public.record_trade_result(
+      v.room_id, v_trade.from_user_id, v_user_id,
+      case when p_accept is true then 'accepted' else 'rejected' end
+    );
+  else
+    perform public.record_trade_result(v.room_id, v_trade.to_user_id, v_user_id, 'cancelled');
   end if;
 
   perform public.notify_investigation_changed(v.room_id);
@@ -699,10 +759,7 @@ begin
         'id', c.id, 'title', c.title, 'body', c.body, 'imagePath', c.image_path,
         'shownBy', s.shown_by,
         -- 보여준 뒤에 다른 사람에게 넘겼으면 그 사람에게 달라고 할 수 없다.
-        'tradable', exists (
-          select 1 from public.room_clues rc
-          where rc.room_id = v_room.id and rc.clue_id = s.clue_id and rc.owner_id = s.shown_by
-        )
+        'tradable', public.can_request_clue(v_room.id, v_user_id, s.shown_by, s.clue_id)
       ) order by c.sort_order, c.id), '[]'::jsonb)
       from public.clue_showings s
       join public.scenario_clues c on c.scenario_id = v_room.scenario_id and c.id = s.clue_id
@@ -731,6 +788,21 @@ begin
       -- 시간이 끝나면 아무도 답할 수 없으므로 보여주지 않는다.
       where t.room_id = v_room.id and v_inv.ends_at > clock_timestamp()
         and v_user_id in (t.from_user_id, t.to_user_id)
+    ),
+    -- 방금 끝난 거래. 답을 못 받은 채 시간이 끝났으면 expired다.
+    'tradeResult', coalesce(
+      (
+        select jsonb_build_object(
+          'result', 'expired',
+          'partnerId', case when t.from_user_id = v_user_id then t.to_user_id else t.from_user_id end
+        )
+        from public.trades t
+        where t.room_id = v_room.id and v_inv.ends_at <= clock_timestamp()
+          and v_user_id in (t.from_user_id, t.to_user_id)
+      ),
+      case when v_me.trade_result is not null then
+        jsonb_build_object('result', v_me.trade_result, 'partnerId', v_me.trade_partner_id)
+      end
     )
   );
 end;
@@ -743,6 +815,8 @@ revoke execute on function
   public.scenario_rules_of(text),
   public.lock_cooldown(),
   public.player_clues(uuid, uuid),
+  public.record_trade_result(uuid, uuid, uuid, text),
+  public.can_request_clue(uuid, uuid, uuid, text),
   public.lock_investigation(text),
   public.start_investigation(uuid, int)
   from public, anon, authenticated;
