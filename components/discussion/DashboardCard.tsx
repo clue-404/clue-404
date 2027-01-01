@@ -77,14 +77,18 @@ export function DashboardCard({ item, actions, onOpen }: DashboardCardProps) {
       )}
       {actions && (
         <div className="flex items-center justify-between gap-1 px-1.5 pb-1.5">
-          <button
-            type="button"
-            disabled={actions.saving}
-            onClick={actions.onToggleVisibility}
-            className={cn(actionStyles, 'font-medium')}
+          <label
+            className={cn(actionStyles, 'flex cursor-pointer items-center gap-1.5 font-medium')}
           >
-            {actions.saving ? '바꾸는 중' : isPublic ? '나만 보기' : '모두에게 보이기'}
-          </button>
+            <input
+              type="checkbox"
+              checked={isPublic}
+              disabled={actions.saving}
+              onChange={actions.onToggleVisibility}
+              className="size-4 accent-on-paper"
+            />
+            모두 공개
+          </label>
           <span className="flex">
             <button type="button" onClick={actions.onLink} className={actionStyles}>
               {actions.linking ? '취소' : '잇기'}
