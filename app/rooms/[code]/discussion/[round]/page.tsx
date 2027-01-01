@@ -1,11 +1,28 @@
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { Card, ClueCard } from '@/components/common';
-import { CharacterNotes } from '@/components/discussion/CharacterNotes';
-import { GameHeader } from '@/components/layout/GameHeader';
-import { parseRound } from '@/utils/game';
-import { roundInfo, sharedBoard } from '@/mocks/game';
-import { mockParticipants, mockScenario } from '@/mocks/lobby';
+import { notFound, redirect } from 'next/navigation';
+import { getDashboard, getDiscussion } from '@/apis/discussion';
+import { getRoom, getRoomPlayers } from '@/apis/rooms';
+import { ButtonLink } from '@/components/common';
+import { DashboardTitle } from '@/components/discussion/DashboardTitle';
+import { DashboardTray } from '@/components/discussion/DashboardTray';
+import { DiscussionBar } from '@/components/discussion/DiscussionBar';
+import { DiscussionMessage } from '@/components/discussion/DiscussionMessage';
+import { DiscussionNotebook } from '@/components/discussion/DiscussionNotebook';
+import { DiscussionProvider } from '@/components/discussion/DiscussionProvider';
+import { EndTurnButton } from '@/components/discussion/EndTurnButton';
+import { MoreDiscussionVote } from '@/components/discussion/MoreDiscussionVote';
+import { MyDashboardButton } from '@/components/discussion/MyDashboardButton';
+import { SkipSpeakerVote } from '@/components/discussion/SkipSpeakerVote';
+import { SpeakerList } from '@/components/discussion/SpeakerList';
+import { ViewedDashboard } from '@/components/discussion/ViewedDashboard';
+import { GameTheme } from '@/components/layout/GameTheme';
+import { dashboardQueryKey } from '@/hooks/useDashboardQuery';
+import { discussionQueryKey } from '@/hooks/useDiscussionQuery';
+import { roomPlayersQueryKey } from '@/hooks/useRoomPlayersQuery';
+import { getQueryClient } from '@/lib/react-query/getQueryClient';
+import { createClient } from '@/lib/supabase/server';
+import { getPhase, parseRound, phaseHref } from '@/utils/game';
 
 export const metadata: Metadata = { title: '토론' };
 
@@ -16,59 +33,67 @@ export default async function DiscussionPage({
   const code = rawCode.toUpperCase();
   const round = parseRound(rawRound);
   if (!round) notFound();
+  const { phase, next } = getPhase(`discussion-${round}`);
 
-  const playerOf = (characterId: string) =>
-    mockParticipants.find((p) => p.characterId === characterId)?.nickname;
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  const myId = auth?.claims.sub;
+  const room = myId ? await getRoom(supabase, code) : null;
+  // 참가하지 않은 사람은 대기실에서 닉네임을 정하고 들어온다.
+  if (!myId || !room) redirect(`/rooms/${code}`);
+
+  const queryClient = getQueryClient();
+  await Promise.all([
+    queryClient.prefetchQuery({
+      queryKey: discussionQueryKey(code),
+      queryFn: () => getDiscussion(supabase, code),
+    }),
+    queryClient.prefetchQuery({
+      queryKey: dashboardQueryKey(code, myId),
+      queryFn: () => getDashboard(supabase, code, myId),
+    }),
+    queryClient.prefetchQuery({
+      queryKey: roomPlayersQueryKey(code),
+      queryFn: () => getRoomPlayers(supabase, room.id),
+    }),
+  ]);
 
   return (
-    <>
-      <GameHeader code={code} phase={round === 1 ? 'discussion-1' : 'discussion-2'} />
-      <main className="mx-auto grid w-full max-w-5xl gap-8 px-6 py-12 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="flex flex-col gap-10">
-          <section className="flex flex-col gap-2">
-            <p className="text-caption text-ink-muted">{round}턴 상황</p>
-            <p className="text-body text-ink">{roundInfo[round].story}</p>
-          </section>
-
-          <section className="flex flex-col gap-4">
-            <div className="flex items-baseline justify-between gap-4">
-              <h2 className="text-heading">공유 카드판</h2>
-              <p className="text-caption text-ink-muted">모두에게 공개된 카드</p>
-            </div>
-            {/* TODO: 서버 연동 후 공유 카드판을 실시간으로 받아온다. */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              {sharedBoard.map((c) => (
-                <ClueCard key={c.id} code={c.code} title={c.title} visibility="public">
-                  {c.body}
-                  <span className="mt-2 block text-caption">올린 사람 · {c.sharedBy}</span>
-                </ClueCard>
-              ))}
-            </div>
-          </section>
-
-          <section className="flex flex-col gap-4">
-            <h2 className="text-heading">인물 정리 노트</h2>
-            <CharacterNotes characters={mockScenario.characters} />
-          </section>
-        </div>
-
-        <aside>
-          <Card className="flex flex-col p-5">
-            <h2 className="text-heading">용의자</h2>
-            <ul className="mt-2 divide-y divide-line">
-              {mockScenario.characters.map((c) => (
-                <li key={c.id} className="flex flex-col py-3">
-                  <span className="text-body-sm font-medium text-ink">{c.name}</span>
-                  <span className="text-caption text-ink-muted">
-                    {c.role}
-                    {playerOf(c.id) && ` · ${playerOf(c.id)}`}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </aside>
-      </main>
-    </>
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <GameTheme>
+        <DiscussionProvider code={code} roomId={room.id} myId={myId} round={round}>
+          <DiscussionBar label={phase.label} />
+          <div className="flex flex-1 md:gap-4 md:py-5 md:pr-4 xl:gap-6 xl:pr-6">
+            <main className="flex flex-1 flex-col gap-4 px-6 py-5 md:min-w-0 md:py-0 md:pr-0">
+              <SpeakerList />
+              <SkipSpeakerVote />
+              <MoreDiscussionVote />
+              <div className="flex min-h-8 items-center gap-4">
+                <DashboardTitle />
+                <div className="ml-auto flex gap-2">
+                  <EndTurnButton />
+                  <MyDashboardButton />
+                  {/* TODO: 단계 넘기기가 DB와 연결되면 자동으로 이동하고 이 링크는 지운다. */}
+                  {next && (
+                    <ButtonLink href={phaseHref(code, next)} size="sm" variant="ghost">
+                      다음: {next.label}
+                    </ButtonLink>
+                  )}
+                </div>
+              </div>
+              <ViewedDashboard />
+              <DiscussionMessage />
+              <DashboardTray />
+            </main>
+            <DiscussionNotebook
+              code={code}
+              roomId={room.id}
+              myId={myId}
+              phase={`discussion-${round}`}
+            />
+          </div>
+        </DiscussionProvider>
+      </GameTheme>
+    </HydrationBoundary>
   );
 }
