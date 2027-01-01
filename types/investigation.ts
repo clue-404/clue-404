@@ -53,6 +53,12 @@ export interface Trade {
   takeTokens: number;
 }
 
+/** 기다리던 거래가 끝난 모습. cancelled는 상대가 거두거나 떠난 것, expired는 시간이 끝난 것이다. */
+export interface TradeResult {
+  result: 'accepted' | 'rejected' | 'cancelled' | 'expired';
+  partnerId: string;
+}
+
 /** 나에게 보이는 조사 화면 전체 */
 export interface Investigation {
   round: Round;
@@ -76,4 +82,5 @@ export interface Investigation {
   /** 이번 조사에서 다른 사람이 나에게 보여준 카드. tradable이 false면 그 사람이 이미 넘긴 카드다. */
   shownToMe: (Clue & { shownBy: string; tradable: boolean })[];
   trade: Trade | null;
+  tradeResult: TradeResult | null;
 }

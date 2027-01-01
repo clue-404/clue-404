@@ -2,7 +2,15 @@
 
 import { Button } from '@/components/common';
 import { useInvestigation } from '@/hooks/useInvestigation';
-import type { Trade } from '@/types';
+import type { Trade, TradeResult } from '@/types';
+import { withSubject } from '@/utils/korean';
+
+const resultText: Record<TradeResult['result'], (name: string) => string> = {
+  accepted: (name) => `${withSubject(name)} 거래를 받아들였어요.`,
+  rejected: (name) => `${withSubject(name)} 거래를 거절했어요. 카드와 토큰은 그대로예요.`,
+  cancelled: (name) => `${name} 쪽에서 거래가 취소됐어요. 카드와 토큰은 그대로예요.`,
+  expired: () => '답을 받지 못하고 시간이 끝나 거래가 취소됐어요. 카드와 토큰은 그대로예요.',
+};
 
 function describe(clues: Trade['giveClues'], tokens: number) {
   const parts = clues.map((c) => `'${c.title}'`);
@@ -10,11 +18,20 @@ function describe(clues: Trade['giveClues'], tokens: number) {
   return parts.length > 0 ? parts.join(', ') : '없음';
 }
 
-/** 답을 기다리는 거래. 받은 사람은 답하고, 보낸 사람은 거둘 수 있다. */
+/** 답을 기다리는 거래. 받은 사람은 답하고, 보낸 사람은 거둘 수 있다. 끝나면 어떻게 됐는지 보여준다. */
 export function TradeNotice() {
   const { code, myId, game, disabled, nameOf, answer } = useInvestigation();
-  const { trade } = game;
-  if (!trade) return null;
+  const { trade, tradeResult } = game;
+  if (!trade) {
+    return (
+      <p
+        role="status"
+        className="rounded-lg bg-surface-raised p-4 text-body-sm text-ink empty:hidden"
+      >
+        {tradeResult && resultText[tradeResult.result](nameOf(tradeResult.partnerId))}
+      </p>
+    );
+  }
 
   const sent = trade.fromUserId === myId;
   const partnerName = nameOf(sent ? trade.toUserId : trade.fromUserId);
