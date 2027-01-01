@@ -17,7 +17,9 @@ export type RoomErrorCode =
   | 'character_not_found'
   | 'character_taken'
   | 'room_finished'
-  | 'already_voted';
+  | 'already_voted'
+  | 'result_not_ready'
+  | 'solution_not_found';
 
 /** 방을 만들고 방 코드를 돌려준다. 만든 사람도 방에 들어가 닉네임을 정하고 참가한다. */
 export async function createRoom({ scenarioId }: { scenarioId: string }) {
