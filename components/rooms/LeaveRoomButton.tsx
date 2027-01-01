@@ -5,11 +5,20 @@ import { useState } from 'react';
 import { roomErrorMessage } from '@/apis/rooms';
 import { Button, Modal } from '@/components/common';
 import { useLeaveRoomMutation } from '@/hooks/useLeaveRoomMutation';
+import { useRoomPlayersQuery } from '@/hooks/useRoomPlayersQuery';
+
+export interface LeaveRoomButtonProps {
+  code: string;
+  roomId: string;
+  myId: string;
+}
 
 /** 확인을 받은 뒤 방에서 나가고 로비로 돌아간다. */
-export function LeaveRoomButton({ code, isHost }: { code: string; isHost: boolean }) {
+export function LeaveRoomButton({ code, roomId, myId }: LeaveRoomButtonProps) {
   const router = useRouter();
   const leaveRoom = useLeaveRoomMutation();
+  const { data: players = [] } = useRoomPlayersQuery(code, roomId);
+  const isHost = players.some((p) => p.user_id === myId && p.is_host);
   const [open, setOpen] = useState(false);
 
   const close = () => {

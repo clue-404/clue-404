@@ -4,3 +4,6 @@ export const ROOM_CODE_PATTERN = /^[A-Z0-9]{4}$/;
 
 export const NICKNAME_MIN_LENGTH = 2;
 export const NICKNAME_MAX_LENGTH = 10;
+
+/** 접속이 이 시간 넘게 끊기면 오프라인으로 보여준다. 새로고침할 때 깜빡이지 않게 한다. */
+export const OFFLINE_DELAY_MS = 5000;
