@@ -85,7 +85,7 @@ export function DashboardCard({ item, actions, onOpen }: DashboardCardProps) {
               checked={isPublic}
               disabled={actions.saving}
               onChange={actions.onToggleVisibility}
-              className="size-4 accent-on-paper"
+              className="size-4 accent-on-paper scheme-light"
             />
             모두 공개
           </label>
