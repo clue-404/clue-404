@@ -118,6 +118,7 @@ export type Database = {
       };
       room_players: {
         Row: {
+          character_id: string | null;
           is_host: boolean;
           joined_at: string;
           nickname: string;
@@ -126,6 +127,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          character_id?: string | null;
           is_host?: boolean;
           joined_at?: string;
           nickname: string;
@@ -133,6 +135,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          character_id?: string | null;
           is_host?: boolean;
           joined_at?: string;
           nickname?: string;
@@ -178,6 +181,48 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'rooms_scenario_id_fkey';
+            columns: ['scenario_id'];
+            isOneToOne: false;
+            referencedRelation: 'scenarios';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      scenario_characters: {
+        Row: {
+          id: string;
+          intro: string;
+          is_playable: boolean;
+          name: string;
+          portrait_path: string | null;
+          role: string;
+          scenario_id: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          intro: string;
+          is_playable?: boolean;
+          name: string;
+          portrait_path?: string | null;
+          role: string;
+          scenario_id: string;
+          sort_order: number;
+        };
+        Update: {
+          id?: string;
+          intro?: string;
+          is_playable?: boolean;
+          name?: string;
+          portrait_path?: string | null;
+          role?: string;
+          scenario_id?: string;
+          sort_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'scenario_characters_scenario_id_fkey';
             columns: ['scenario_id'];
             isOneToOne: false;
             referencedRelation: 'scenarios';
@@ -247,6 +292,7 @@ export type Database = {
         Args: { p_agree: boolean; p_code: string; p_speaker_id: string };
         Returns: undefined;
       };
+      select_character: { Args: { p_character_id?: string; p_code: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;
