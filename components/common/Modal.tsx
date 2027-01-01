@@ -1,6 +1,12 @@
 'use client';
 
-import { useEffect, useId, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { cn } from '@/utils/cn';
 
 export interface ModalProps {
@@ -16,6 +22,35 @@ export interface ModalProps {
 /** 화면 가운데 뜨는 창. 뒤는 어둡게 덮는다. */
 export function Modal({ title, label, children, onClose, className }: ModalProps) {
   const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // 열리면 창으로, 닫히면 원래 있던 곳으로 포커스를 옮긴다.
+  useEffect(() => {
+    const previous = document.activeElement;
+    dialogRef.current?.focus();
+    return () => {
+      if (previous instanceof HTMLElement) previous.focus();
+    };
+  }, []);
+
+  // Tab을 눌러도 창 밖으로 나가지 않게 한다.
+  const keepFocusInside = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Tab') return;
+    const targets = e.currentTarget.querySelectorAll<HTMLElement>(
+      'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)',
+    );
+    const [first, last] = [targets[0], targets[targets.length - 1]];
+    const active = document.activeElement;
+    if (!first || !last) {
+      e.preventDefault();
+    } else if (e.shiftKey && (active === first || active === e.currentTarget)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
 
   useEffect(() => {
     if (!onClose) return;
@@ -30,12 +65,15 @@ export function Modal({ title, label, children, onClose, className }: ModalProps
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={keepFocusInside}
         className={cn(
-          'flex max-h-[calc(100dvh-48px)] w-full max-w-sm flex-col gap-6 overflow-y-auto rounded-lg border border-line bg-surface p-6 shadow-overlay',
+          'flex max-h-[calc(100dvh-48px)] w-full max-w-sm flex-col gap-6 overflow-y-auto rounded-lg border border-line bg-surface p-6 shadow-overlay outline-none',
           className,
         )}
       >

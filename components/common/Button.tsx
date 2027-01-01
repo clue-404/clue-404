@@ -2,12 +2,13 @@ import Link from 'next/link';
 import type { ButtonHTMLAttributes, ComponentProps } from 'react';
 import { cn } from '@/utils/cn';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+export type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'ghost';
 export type ButtonSize = 'md' | 'sm';
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-on-accent hover:brightness-110',
   secondary: 'border border-line-strong bg-surface text-ink hover:bg-surface-raised',
+  soft: 'bg-surface-raised text-ink hover:brightness-125',
   ghost: 'text-ink-muted hover:bg-surface-raised hover:text-ink',
 };
 
