@@ -15,7 +15,9 @@ export type RoomErrorCode =
   | 'room_started'
   | 'room_full'
   | 'character_not_found'
-  | 'character_taken';
+  | 'character_taken'
+  | 'room_finished'
+  | 'already_voted';
 
 /** 방을 만들고 방 코드를 돌려준다. 만든 사람도 방에 들어가 닉네임을 정하고 참가한다. */
 export async function createRoom({ scenarioId }: { scenarioId: string }) {
@@ -89,9 +91,11 @@ const ROOM_ERROR_MESSAGES: Partial<Record<RoomErrorCode, string>> = {
   room_full: '방 인원이 다 찼어요',
   character_not_found: '고를 수 없는 인물이에요',
   character_taken: '다른 참가자가 먼저 고른 인물이에요',
+  room_finished: '이미 끝난 게임이에요',
+  already_voted: '이미 범인을 지목했어요',
 };
 
-/** 방 만들기·참가·인물 선택 실패를 사용자에게 보여줄 문장으로 바꾼다. */
+/** 방 만들기·참가·인물 선택·범인 지목 실패를 사용자에게 보여줄 문장으로 바꾼다. */
 export function roomErrorMessage(error: unknown) {
   const { status, message } = (error ?? {}) as { status?: number; message?: string };
   if (status === 429) return '요청이 너무 많아요. 잠시 후 다시 시도해요';

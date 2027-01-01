@@ -1,17 +1,44 @@
-'use client';
-
-import { use, useState } from 'react';
-import { Button, PlayerCard } from '@/components/common';
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
+import type { Metadata } from 'next';
+import { getRoom, getRoomPlayers } from '@/apis/rooms';
+import { getScenarioCharacters } from '@/apis/scenarios';
+import { getMyVote } from '@/apis/votes';
 import { GameHeader } from '@/components/layout/GameHeader';
-import { MY_ID, mockParticipants, mockScenario } from '@/mocks/lobby';
+import { GameNotice } from '@/components/layout/GameNotice';
+import { VotePanel } from '@/components/vote/VotePanel';
+import { myVoteQueryKey } from '@/hooks/useMyVoteQuery';
+import { roomPlayersQueryKey } from '@/hooks/useRoomPlayersQuery';
+import { getQueryClient } from '@/lib/react-query/getQueryClient';
+import { createClient } from '@/lib/supabase/server';
 
-export default function VotePage({ params }: PageProps<'/rooms/[code]/vote'>) {
-  const code = use(params).code.toUpperCase();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
+export const metadata: Metadata = { title: '범인 지목' };
 
-  const myCharacterId = mockParticipants.find((p) => p.id === MY_ID)?.characterId ?? 'butler';
-  const selected = mockScenario.characters.find((c) => c.id === selectedId);
+export default async function VotePage({ params }: PageProps<'/rooms/[code]/vote'>) {
+  const code = (await params).code.toUpperCase();
+  const supabase = await createClient();
+
+  const { data: auth } = await supabase.auth.getClaims();
+  const myId = auth?.claims.sub;
+  // 로그인하지 않았거나 참가하지 않은 방은 RLS 때문에 보이지 않는다.
+  const room = myId ? await getRoom(supabase, code) : null;
+  if (!myId || !room?.scenario) {
+    return (
+      <GameNotice code={code} phase="vote" message="참가한 방에서만 범인을 지목할 수 있어요." />
+    );
+  }
+
+  const queryClient = getQueryClient();
+  const [characters] = await Promise.all([
+    getScenarioCharacters(supabase, room.scenario.id, { playableOnly: true }),
+    queryClient.prefetchQuery({
+      queryKey: roomPlayersQueryKey(code),
+      queryFn: () => getRoomPlayers(supabase, room.id),
+    }),
+    queryClient.prefetchQuery({
+      queryKey: myVoteQueryKey(code),
+      queryFn: () => getMyVote(supabase, room.id),
+    }),
+  ]);
 
   return (
     <>
@@ -24,35 +51,10 @@ export default function VotePage({ params }: PageProps<'/rooms/[code]/vote'>) {
           </p>
         </section>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          {mockScenario.characters.map((c) => (
-            <PlayerCard
-              key={c.id}
-              name={c.name}
-              role={c.role}
-              player={mockParticipants.find((p) => p.characterId === c.id)?.nickname}
-              isMe={c.id === myCharacterId}
-              selected={c.id === selectedId}
-              onSelect={submitted ? undefined : () => setSelectedId(c.id)}
-            />
-          ))}
-        </div>
-
-        {/* TODO: 서버 연동 후 투표를 저장하고, 모두 제출하면 결과 화면으로 이동한다. */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <Button
-            variant="primary"
-            disabled={!selected || submitted}
-            onClick={() => setSubmitted(true)}
-          >
-            {selected ? `${selected.name}을(를) 범인으로 지목하기` : '범인 지목하기'}
-          </Button>
-          {submitted && (
-            <p className="text-body-sm text-ink-muted" aria-live="polite">
-              제출했어요. 다른 사람들을 기다리는 중이에요.
-            </p>
-          )}
-        </div>
+        {/* TODO: 모두 제출하면 결과 화면으로 이동한다. */}
+        <HydrationBoundary state={dehydrate(queryClient)}>
+          <VotePanel code={code} roomId={room.id} myId={myId} characters={characters} />
+        </HydrationBoundary>
       </main>
     </>
   );
