@@ -1,18 +1,37 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { getRoom } from '@/apis/rooms';
+import { getScenarioCharacters } from '@/apis/scenarios';
+import { getRoomResult } from '@/apis/votes';
 import { Badge, ButtonLink, Card, CardLabel } from '@/components/common';
 import { GameHeader } from '@/components/layout/GameHeader';
-import { result } from '@/mocks/game';
-import { mockScenario } from '@/mocks/lobby';
+import { GameNotice } from '@/components/layout/GameNotice';
+import { createClient } from '@/lib/supabase/server';
+import { isSolved } from '@/utils/vote';
 
 export const metadata: Metadata = { title: '진상 공개' };
 
 export default async function ResultPage({ params }: PageProps<'/rooms/[code]/result'>) {
   const code = (await params).code.toUpperCase();
-  const characters = mockScenario.characters;
-  const culprit = characters.find((c) => c.id === result.culpritId)!;
+  const supabase = await createClient();
+
+  const { data: auth } = await supabase.auth.getClaims();
+  // 로그인하지 않았거나 참가하지 않은 방은 RLS 때문에 보이지 않는다.
+  const room = auth?.claims.sub ? await getRoom(supabase, code) : null;
+  if (!room?.scenario) {
+    return <GameNotice code={code} phase="result" message="참가한 방의 진상만 볼 수 있어요." />;
+  }
+
+  const [characters, result] = await Promise.all([
+    getScenarioCharacters(supabase, room.scenario.id, { playableOnly: true }),
+    getRoomResult(supabase, code),
+  ]);
+  // 아직 지목하지 않은 사람이 있으면 진상을 보여주지 않는다.
+  if (!result) redirect(`/rooms/${code}/vote`);
+
+  const culprit = characters.find((c) => c.id === result.culpritId);
   const totalVotes = Object.values(result.votes).reduce((a, b) => a + b, 0);
-  const topVoted = Object.entries(result.votes).sort((a, b) => b[1] - a[1])[0]?.[0];
-  const solved = topVoted === result.culpritId;
+  const solved = isSolved(result);
 
   return (
     <>
@@ -20,7 +39,7 @@ export default async function ResultPage({ params }: PageProps<'/rooms/[code]/re
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-12 px-6 py-16">
         <section className="flex flex-col gap-3">
           <CardLabel>Verdict</CardLabel>
-          <h2 className="text-title sm:text-display">범인은 {culprit.name}</h2>
+          <h2 className="text-title sm:text-display">범인은 {culprit?.name ?? '알 수 없음'}</h2>
           <div>
             {solved ? (
               <Badge tone="success" dot>

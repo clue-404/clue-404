@@ -23,3 +23,10 @@ export const BOOK_LINE_WIDTH = 368;
 export const BOOK_HEADING_LINES = 2;
 export const BOOK_IMAGE_LINES = 5;
 export const BOOK_GAP_LINES = 0.5;
+
+/** 소개서를 보여줄 수 없을 때의 안내 문구 */
+export const SHEET_UNAVAILABLE_MESSAGES = {
+  not_in_room: '참가한 방에서만 인물 소개서를 볼 수 있어요.',
+  no_character: '아직 인물을 고르지 않았어요. 대기실에서 인물을 골라요.',
+  no_sheet: '이 인물의 소개서가 아직 준비되지 않았어요.',
+} as const;

@@ -30,6 +30,10 @@ const MAX_SCALE = 1.1;
 export interface CharacterBookProps {
   character: ScenarioCharacter;
   blocks: BookBlock[];
+  /** 처음 펼쳐 둘 장. 0이 첫 장이다. */
+  initialSpread?: number;
+  /** 장을 넘길 때마다 넘어간 장을 알려준다. */
+  onSpreadChange?: (spread: number) => void;
   className?: string;
 }
 
@@ -37,10 +41,16 @@ export interface CharacterBookProps {
  * 펼친 책 모양의 인물 소개서. 첫 장에는 인물 신상이, 그 뒤에는 글이 쪽으로 나뉘어 들어간다.
  * 양옆 버튼이나 키보드 좌우 화살표로 넘긴다. 부모가 준 자리 안에 스크롤 없이 들어가게 크기를 맞춘다.
  */
-export function CharacterBook({ character, blocks, className }: CharacterBookProps) {
+export function CharacterBook({
+  character,
+  blocks,
+  initialSpread = 0,
+  onSpreadChange,
+  className,
+}: CharacterBookProps) {
   const pages = useBookPages(blocks);
   const [frameRef, scale] = useFitScale();
-  const [spread, setSpread] = useState(0);
+  const [spread, setSpread] = useState(initialSpread);
   const [flipTo, setFlipTo] = useState<number | null>(null);
 
   // 첫 장까지 합친 쪽 수와, 두 쪽씩 묶은 펼침 수
@@ -121,6 +131,7 @@ export function CharacterBook({ character, blocks, className }: CharacterBookPro
                     onDone={() => {
                       setSpread(target);
                       setFlipTo(null);
+                      onSpreadChange?.(target);
                     }}
                   />
                 )}

@@ -8,35 +8,6 @@ export const intro = [
   '전화는 끊겼고, 아침까지 아무도 저택을 떠날 수 없다. 범인은 지금 이 저택 안에 있다.',
 ];
 
-export const myCharacter = {
-  name: '한서진',
-  role: '저택의 집사',
-  sheet: [
-    '당신은 30년째 블랙우드 저택을 지켜 온 집사다. 저택의 모든 열쇠를 가지고 있고, 피해자의 일과를 누구보다 잘 안다.',
-    '그날 밤 11시쯤, 당신은 피해자의 부탁으로 서재에 위스키를 가져다주었다. 그때 피해자는 누군가와 통화하며 언성을 높이고 있었다.',
-  ],
-  goals: ['범인을 찾아낸다.', '당신이 서재 열쇠를 잠시 잃어버렸던 사실을 들키지 않는다.'],
-};
-
-export const privateClues: GameCard[] = [
-  {
-    id: 'p1',
-    code: 'P-01',
-    title: '열쇠 꾸러미',
-    body: '서재 열쇠만 고리에서 빠져 있다가, 자정 직전 제자리에 돌아와 있었다.',
-    cost: 0,
-    important: true,
-  },
-  {
-    id: 'p2',
-    code: 'P-02',
-    title: '위스키 잔',
-    body: '피해자에게 가져다준 잔은 두 개였다. 피해자는 한 잔만 부탁했다.',
-    cost: 0,
-    important: false,
-  },
-];
-
 export const rooms: GameRoom[] = [
   { id: 'kitchen', name: '주방', kind: 'private' },
   { id: 'living', name: '거실', kind: 'private' },
@@ -123,12 +94,3 @@ export const sharedBoard: (GameCard & { sharedBy: string })[] = [
   { ...roundInfo[1].cards.kitchen[0], sharedBy: '윤태오' },
   { ...roundInfo[1].cards.living[0], sharedBy: '한서진' },
 ];
-
-export const result = {
-  culpritId: 'doctor',
-  truth: [
-    '범인은 주치의 강도윤이었다. 피해자가 유언장을 고쳐 자신에게 남기기로 한 병원 지원금을 끊으려 하자, 그날 처방한 수면제를 위스키에 섞었다.',
-    '정전은 서재의 유언장 초안을 가져가기 위해 그가 일으킨 것이었다.',
-  ],
-  votes: { doctor: 3, brother: 1, gardener: 1 } as Record<string, number>,
-};

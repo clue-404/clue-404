@@ -45,3 +45,12 @@ export interface RoundInfo {
   /** 방별로 놓인 카드 */
   cards: Record<string, GameCard[]>;
 }
+
+/** 진상 공개에 보여줄 내용. 방의 모두가 범인을 지목한 뒤에만 받을 수 있다. */
+export interface RoomResult {
+  culpritId: string;
+  /** 사건의 진상. 문단마다 한 칸 */
+  truth: string[];
+  /** 인물 id별 득표수. 한 표도 못 받은 인물은 들어 있지 않다. */
+  votes: Record<string, number>;
+}
