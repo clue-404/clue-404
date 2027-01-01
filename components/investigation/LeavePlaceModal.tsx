@@ -3,7 +3,7 @@
 import { Button, Modal } from '@/components/common';
 import { useInvestigation } from '@/hooks/useInvestigation';
 
-/** 방에서 나가기 전에 무엇이 풀리고 취소되는지 알리고 확인받는 창 */
+/** 문이 잠긴 방에서 나가기 전에 무엇이 풀리고 취소되는지 알리고 확인받는 창 */
 export function LeavePlaceModal({ onClose }: { onClose: () => void }) {
   const { code, game, here, disabled, move } = useInvestigation();
   const hall = game.places.find((p) => p.isHall);

@@ -11,20 +11,29 @@ import { formatSeconds } from '@/utils/time';
 export function PlaceScene() {
   const {
     code,
+    game,
     here: place,
     lockRemaining,
     lockableIn,
     disabled,
     lock,
     unlock,
+    move,
   } = useInvestigation();
   const [leaving, setLeaving] = useState(false);
   const coolingDown = place.lockableAt !== null && lockableIn !== 0;
 
+  // 문이 잠겼을 때만 확인받는다. 나가면 잠금이 풀리기 때문이다.
+  const leave = () => {
+    const hall = game.places.find((p) => p.isHall);
+    if (place.lockedUntil !== null) setLeaving(true);
+    else if (hall) move.mutate({ code, placeId: hall.id });
+  };
+
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center gap-4">
-        <Button size="sm" variant="soft" disabled={disabled} onClick={() => setLeaving(true)}>
+        <Button size="sm" variant="soft" disabled={disabled} onClick={leave}>
           중앙홀로 나가기
         </Button>
         <h2 className="text-heading">{place.name}</h2>
