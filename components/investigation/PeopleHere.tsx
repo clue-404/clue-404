@@ -64,6 +64,11 @@ export function PeopleHere() {
         ))}
       </ul>
 
+      {modal && !partner && (
+        <p role="status" className="text-body-sm text-accent-text">
+          {nameOf(modal.partnerId)}님이 자리를 떠나 창이 닫혔어요. 보낸 것은 없어요.
+        </p>
+      )}
       {modal?.type === 'show' && partner && (
         <Modal title={`${partner.nickname}에게 보여줄 카드`} onClose={close} className="max-w-xl!">
           <p className="text-body-sm text-ink-muted">
