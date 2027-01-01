@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ensureSession } from '@/apis/auth';
 import { createClient } from '@/lib/supabase/client';
-import type { Database } from '@/types';
+import type { Database, PhaseKey, RoomPhase } from '@/types';
 
 type Client = SupabaseClient<Database>;
 
@@ -19,7 +19,14 @@ export type RoomErrorCode =
   | 'room_finished'
   | 'already_voted'
   | 'result_not_ready'
-  | 'solution_not_found';
+  | 'solution_not_found'
+  | 'not_host'
+  | 'not_enough_players'
+  | 'characters_not_selected'
+  | 'scenario_not_ready'
+  | 'phase_not_finished'
+  | 'no_next_phase'
+  | 'not_vote_phase';
 
 /** 방을 만들고 방 코드를 돌려준다. 만든 사람도 방에 들어가 닉네임을 정하고 참가한다. */
 export async function createRoom({ scenarioId }: { scenarioId: string }) {
@@ -61,11 +68,29 @@ export async function selectCharacter({
   if (error) throw error;
 }
 
+/** 게임을 시작한다. 방장만 부를 수 있고, 모두 인물을 골라야 한다. */
+export async function startGame({ code }: { code: string }) {
+  const { error } = await createClient().rpc('start_game', { p_code: code });
+  if (error) throw error;
+}
+
+/**
+ * 다음 단계로 넘긴다. from은 지금 보고 있는 단계다. 넘어간 뒤의 단계를 돌려준다.
+ * 방장은 언제든, 다른 참가자는 그 단계가 끝났을 때만 넘길 수 있다.
+ */
+export async function advancePhase({ code, from }: { code: string; from: PhaseKey }) {
+  const { data, error } = await createClient().rpc('advance_phase', { p_code: code, p_from: from });
+  if (error) throw error;
+  return data as RoomPhase;
+}
+
 /** 방 정보. 참가하지 않은 방이면 RLS 때문에 null이 온다. */
 export async function getRoom(supabase: Client, code: string) {
   const { data, error } = await supabase
     .from('rooms')
-    .select('id, code, status, host_id, scenario:scenarios (id, title, max_players)')
+    .select(
+      'id, code, status, host_id, phase, phase_ends_at, scenario:scenarios (id, title, max_players)',
+    )
     .eq('code', code)
     .maybeSingle();
   if (error) throw error;
@@ -95,6 +120,12 @@ const ROOM_ERROR_MESSAGES: Partial<Record<RoomErrorCode, string>> = {
   character_taken: '다른 참가자가 먼저 고른 인물이에요',
   room_finished: '이미 끝난 게임이에요',
   already_voted: '이미 범인을 지목했어요',
+  not_host: '방장만 시작할 수 있어요',
+  not_enough_players: '두 명 이상 모여야 시작할 수 있어요',
+  characters_not_selected: '모두 인물을 골라야 시작할 수 있어요',
+  scenario_not_ready: '아직 준비되지 않은 이야기예요',
+  phase_not_finished: '아직 이 단계가 끝나지 않았어요',
+  not_vote_phase: '지금은 범인을 지목하는 단계가 아니에요',
 };
 
 /** 방 만들기·참가·인물 선택·범인 지목 실패를 사용자에게 보여줄 문장으로 바꾼다. */

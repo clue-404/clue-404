@@ -8,6 +8,9 @@ export type PhaseKey =
   | 'vote'
   | 'result';
 
+/** 방이 있는 단계. 게임을 시작하기 전에는 대기실(lobby)이다. */
+export type RoomPhase = PhaseKey | 'lobby';
+
 export interface Phase {
   key: PhaseKey;
   label: string;
