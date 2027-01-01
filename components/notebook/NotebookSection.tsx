@@ -16,6 +16,10 @@ export interface NotebookSectionProps {
   onUpdate: (id: string, changes: Partial<Pick<PlayerNote, 'body' | 'isSuspicious'>>) => void;
   onRemove: (id: string) => void;
   onPlace?: (body: string) => void;
+  /** 이 사람의 사진첩을 연다. */
+  onOpenAlbum?: () => void;
+  /** 적은 것이 없어도 펼쳐 둔다. */
+  defaultOpen?: boolean;
 }
 
 export const NOTE_MAX_LENGTH = 200;
@@ -29,10 +33,12 @@ export function NotebookSection({
   onUpdate,
   onRemove,
   onPlace,
+  onOpenAlbum,
+  defaultOpen = !isPerson,
 }: NotebookSectionProps) {
   // 누르기 전에는 적은 것이 있는 사람만 펼친다. 사건 메모는 늘 펼쳐 둔다.
   const [toggled, setToggled] = useState<boolean | null>(null);
-  const open = toggled ?? (!isPerson || notes.length > 0);
+  const open = toggled ?? (defaultOpen || notes.length > 0);
   const [draft, setDraft] = useState('');
   // 쓰는 칸이 위에 있으니 방금 적은 줄이 바로 아래에 보이게 한다.
   const newestFirst = notes.toReversed();
@@ -54,23 +60,35 @@ export function NotebookSection({
         open && 'aspect-square',
       )}
     >
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setToggled(!open)}
-        className="flex min-h-12 w-full shrink-0 items-center gap-2.5 px-3 py-2 text-left hover:brightness-90"
-      >
-        {isPerson && <Portrait name={name} shape="avatar" className="bg-paper! text-on-paper!" />}
-        <span className="min-w-0 flex-1 text-body font-medium [overflow-wrap:anywhere]">
-          {name}
-        </span>
-        {hasSuspicion && (
-          <span className="rounded-sm bg-accent-soft px-2 py-1 text-caption text-ink">의심</span>
+      <div className="flex items-center">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setToggled(!open)}
+          className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 px-3 py-2 text-left hover:brightness-90"
+        >
+          {isPerson && <Portrait name={name} shape="avatar" className="bg-paper! text-on-paper!" />}
+          <span className="min-w-0 flex-1 text-body font-medium [overflow-wrap:anywhere]">
+            {name}
+          </span>
+          {hasSuspicion && (
+            <span className="rounded-sm bg-accent-soft px-2 py-1 text-caption text-ink">의심</span>
+          )}
+          <svg aria-hidden viewBox="0 0 16 16" className={cn('size-4', open && 'rotate-180')}>
+            <path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          </svg>
+        </button>
+        {onOpenAlbum && (
+          <button
+            type="button"
+            aria-label={`${name} 사진첩`}
+            onClick={onOpenAlbum}
+            className="mr-2 min-h-9 rounded-sm bg-paper px-2.5 text-caption hover:brightness-90 any-pointer-coarse:min-h-11"
+          >
+            사진첩
+          </button>
         )}
-        <svg aria-hidden viewBox="0 0 16 16" className={cn('size-4', open && 'rotate-180')}>
-          <path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-        </svg>
-      </button>
+      </div>
       {open && (
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3">
           <textarea

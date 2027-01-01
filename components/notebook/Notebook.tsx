@@ -1,11 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { addNote, removeNote, updateNote } from '@/apis/notes';
 import { Button } from '@/components/common';
 import { NotebookSection } from '@/components/notebook/NotebookSection';
-import { useNotesMutation } from '@/hooks/useNotesMutation';
-import { useNotesQuery } from '@/hooks/useNotesQuery';
+import { useOpenAlbum } from '@/hooks/useAlbum';
+import { useNotebook } from '@/hooks/useNotebook';
 import { useRoomPlayersQuery } from '@/hooks/useRoomPlayersQuery';
 import type { NotePhase } from '@/types';
 
@@ -23,11 +22,8 @@ export interface NotebookProps {
 export function Notebook({ code, roomId, myId, phase, onPlace }: NotebookProps) {
   const [open, setOpen] = useState(false);
   const { data: players = [] } = useRoomPlayersQuery(code, roomId);
-  const { data: notes = [], isError } = useNotesQuery(roomId);
-  const add = useNotesMutation(roomId, addNote);
-  const update = useNotesMutation(roomId, updateNote);
-  const remove = useNotesMutation(roomId, removeNote);
-  const failed = isError || add.isError || update.isError || remove.isError;
+  const { failed, sectionOf } = useNotebook(roomId, phase);
+  const openAlbum = useOpenAlbum();
 
   const book = (
     <svg
@@ -87,10 +83,8 @@ export function Notebook({ code, roomId, myId, phase, onPlace }: NotebookProps) 
             key={id ?? 'etc'}
             name={name}
             isPerson={id !== null}
-            notes={notes.filter((n) => n.aboutUserId === id)}
-            onAdd={(body) => add.mutateAsync({ roomId, aboutUserId: id, phase, body })}
-            onUpdate={(noteId, changes) => update.mutate({ id: noteId, changes })}
-            onRemove={(noteId) => remove.mutate({ id: noteId })}
+            {...sectionOf(id)}
+            onOpenAlbum={id === null ? undefined : () => openAlbum(id)}
             onPlace={onPlace}
           />
         ))}

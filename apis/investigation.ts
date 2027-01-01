@@ -140,7 +140,7 @@ const INVESTIGATION_ERROR_MESSAGES: Partial<Record<InvestigationErrorCode, strin
   place_limit_reached: '이번 조사에서는 이곳의 단서를 더 가져갈 수 없어요',
   not_enough_tokens: '토큰이 모자라요',
   clue_not_owned: '내가 가진 카드가 아니에요',
-  clue_not_shown: '상대가 보여준 카드만 달라고 할 수 있어요',
+  clue_not_shown: '상대가 보여주거나 공개한 카드만 달라고 할 수 있어요',
   player_not_here: '같은 곳에 있는 사람에게만 할 수 있어요',
   invalid_trade: '주고받을 것을 골라요',
   already_trading: '이미 거래 중이에요',
