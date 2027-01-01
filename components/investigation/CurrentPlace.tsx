@@ -6,11 +6,13 @@ import { OpenableClue } from '@/components/investigation/OpenableClue';
 import { PersonSeat } from '@/components/investigation/PersonSeat';
 import { PlaceScene } from '@/components/investigation/PlaceScene';
 import { TokenClueTile } from '@/components/investigation/TokenClueTile';
+import { useOpenAlbum } from '@/hooks/useAlbum';
 import { useInvestigation } from '@/hooks/useInvestigation';
 
 /** 지금 있는 곳. 중앙홀이면 도면을, 방이면 방 안과 놓인 단서를 보여준다. */
 export function CurrentPlace() {
   const { code, myId, game, here, disabled, nameOf, move, take, draw } = useInvestigation();
+  const openAlbum = useOpenAlbum();
 
   if (here.isHall) {
     return (
@@ -21,15 +23,32 @@ export function CurrentPlace() {
         onEnter={(placeId) => move.mutate({ code, placeId })}
       >
         <ul className="flex flex-1 flex-wrap content-center justify-center gap-x-2 gap-y-1">
-          {game.people.map((p) => (
-            <li key={p.userId}>
+          {game.people.map((p) => {
+            const isMe = p.userId === myId;
+            const seat = (
               <PersonSeat
-                name={p.userId === myId ? '나' : p.nickname}
-                isMe={p.userId === myId}
+                name={isMe ? '나' : p.nickname}
+                isMe={isMe}
                 tradingWith={p.tradingWith ? nameOf(p.tradingWith) : undefined}
               />
-            </li>
-          ))}
+            );
+            return (
+              <li key={p.userId}>
+                {isMe ? (
+                  seat
+                ) : (
+                  <button
+                    type="button"
+                    title={`${p.nickname}의 사진첩 보기`}
+                    onClick={() => openAlbum(p.userId)}
+                    className="rounded-md hover:brightness-110"
+                  >
+                    {seat}
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </FloorPlan>
     );

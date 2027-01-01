@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Button, Modal, Portrait } from '@/components/common';
 import { ClueTile } from '@/components/investigation/ClueTile';
 import { TradeModal } from '@/components/investigation/TradeModal';
+import { useOpenAlbum } from '@/hooks/useAlbum';
+import { useAlbumQuery } from '@/hooks/useAlbumQuery';
 import { useInvestigation } from '@/hooks/useInvestigation';
 import { withAnd } from '@/utils/korean';
 
@@ -14,9 +16,17 @@ export function PeopleHere() {
   const { code, myId, game, here, others, disabled, proposeError, nameOf, show, propose } =
     useInvestigation();
   const [modal, setModal] = useState<{ type: 'trade' | 'show'; partnerId: string } | null>(null);
+  const openAlbum = useOpenAlbum();
   const close = () => setModal(null);
   // 창을 연 뒤에 상대가 나가면 창도 닫힌다.
   const partner = modal && others.find((p) => p.userId === modal.partnerId);
+  const { data: album } = useAlbumQuery(code, modal?.type === 'trade' ? modal.partnerId : null);
+  const shown = game.shownToMe.filter((c) => c.tradable && c.shownBy === partner?.userId);
+  // 나에게 보여줬거나 모두에게 공개한 카드를 달라고 할 수 있다.
+  const requestable = [
+    ...shown,
+    ...(album?.publicClues ?? []).filter((c) => c.requestable && !shown.some((s) => s.id === c.id)),
+  ];
 
   return (
     <section className="flex flex-col gap-3 rounded-lg bg-surface p-4">
@@ -29,8 +39,18 @@ export function PeopleHere() {
         {others.map((p) => (
           <li key={p.userId} className="flex flex-col gap-2 rounded-md bg-bg p-2">
             <div className="flex items-center gap-3">
-              <Portrait name={p.nickname} shape="avatar" className={portraitStyles} />
-              <span className="min-w-0 flex-1 truncate text-body-sm">{p.nickname}</span>
+              <button
+                type="button"
+                aria-label={`${p.nickname} 사진첩`}
+                onClick={() => openAlbum(p.userId)}
+                className="flex min-h-9 min-w-0 flex-1 items-center gap-3 rounded-md text-left hover:brightness-110"
+              >
+                <Portrait name={p.nickname} shape="avatar" className={portraitStyles} />
+                <span className="min-w-0 flex-1 truncate text-body-sm">{p.nickname}</span>
+                <span className="rounded-md bg-surface-raised px-2.5 py-1.5 text-caption text-ink">
+                  사진첩
+                </span>
+              </button>
               {p.tradingWith && (
                 <span className="text-caption text-accent-text">
                   {withAnd(nameOf(p.tradingWith))} 거래 중
@@ -97,7 +117,7 @@ export function PeopleHere() {
           partnerName={partner.nickname}
           myClues={game.myClues.filter((c) => !c.isShared)}
           myTokens={game.tokens}
-          partnerClues={game.shownToMe.filter((c) => c.tradable && c.shownBy === partner.userId)}
+          partnerClues={requestable}
           pending={disabled}
           error={proposeError}
           onPropose={(give, take) =>
