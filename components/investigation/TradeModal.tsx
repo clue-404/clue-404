@@ -51,9 +51,7 @@ export function TradeModal({
           onTokensChange={(tokens) => setGive({ ...give, tokens })}
         >
           {myClues.length === 0 && (
-            <p className="text-body-sm text-ink-muted">
-              거래할 카드가 없어요. 공용 단서는 누구나 가질 수 있어 거래하지 않아요.
-            </p>
+            <p className="text-body-sm text-ink-muted">거래할 카드가 없어요.</p>
           )}
           {myClues.map((clue) => (
             <ClueTile
@@ -85,7 +83,9 @@ export function TradeModal({
           ))}
         </TradeSide>
       </div>
-      <p className="text-body-sm text-ink-muted">넘긴 카드는 내 손에서 사라집니다.</p>
+      <p className="text-body-sm text-ink-muted">
+        넘긴 카드는 내 손에서 사라집니다. 공용 단서는 누구나 가질 수 있어 거래에 나오지 않아요.
+      </p>
       {error && (
         <p role="alert" className="text-body-sm text-warning">
           {error}

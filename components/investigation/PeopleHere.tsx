@@ -55,6 +55,11 @@ export function PeopleHere() {
                 카드 보여주기
               </Button>
             </div>
+            <p role="status" className="text-caption text-ink-muted empty:hidden">
+              {show.isSuccess &&
+                show.variables.toUserId === p.userId &&
+                `'${game.myClues.find((c) => c.id === show.variables.clueId)?.title ?? ''}' 카드를 보여줬어요.`}
+            </p>
           </li>
         ))}
       </ul>
