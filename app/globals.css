@@ -50,6 +50,15 @@
   --shadow-overlay: 0 16px 48px rgba(18, 18, 20, 0.16);
 }
 
+/* 인물 소개서 책. 종이 그림 위에 쓰는 색이라 테마가 바뀌어도 같다. */
+:root {
+  --book-ink: #241a10;
+  --book-title: #561524;
+  --book-subtitle: #3a281c;
+  --book-mat: #e4d3ae;
+  --book-photo: #bfa77c;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -68,6 +77,11 @@
   --color-success-soft: var(--success-soft);
   --color-focus: var(--focus);
   --color-overlay: var(--overlay);
+  --color-book-ink: var(--book-ink);
+  --color-book-title: var(--book-title);
+  --color-book-subtitle: var(--book-subtitle);
+  --color-book-mat: var(--book-mat);
+  --color-book-photo: var(--book-photo);
 
   --font-sans: var(--font-plex-sans-kr), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
@@ -116,6 +130,31 @@ body {
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* 책장 넘김. 종이가 책등을 축으로 멈추지 않고 한 번에 반 바퀴 돈다. */
+@keyframes book-flip-forward {
+  to {
+    transform: rotateY(-180deg);
+  }
+}
+
+@keyframes book-flip-backward {
+  to {
+    transform: rotateY(180deg);
+  }
+}
+
+@keyframes book-leaf-shade {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
