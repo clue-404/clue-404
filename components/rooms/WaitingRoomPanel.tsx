@@ -8,6 +8,7 @@ import { CharacterDetailModal } from '@/components/rooms/CharacterDetailModal';
 import { CharacterOption } from '@/components/rooms/CharacterOption';
 import { EmptySeat, ParticipantSeat } from '@/components/rooms/ParticipantSeat';
 import { useRoomPlayersQuery } from '@/hooks/useRoomPlayersQuery';
+import { useRoomState } from '@/hooks/useRoomState';
 import { useSelectCharacterMutation } from '@/hooks/useSelectCharacterMutation';
 import type { ScenarioCharacter } from '@/types';
 
@@ -29,6 +30,7 @@ export function WaitingRoomPanel({
 }: WaitingRoomPanelProps) {
   const router = useRouter();
   const { data: players = [] } = useRoomPlayersQuery(code, roomId);
+  const { onlineIds } = useRoomState({ code, roomId, myId });
   const selectCharacter = useSelectCharacterMutation();
 
   // TODO: 준비 상태는 아직 저장하지 않는다. 내 화면에서만 바뀐다.
@@ -118,6 +120,7 @@ export function WaitingRoomPanel({
                       ready={isMe && myReady}
                       isHost={p.is_host}
                       isMe={isMe}
+                      online={isMe || !onlineIds || onlineIds.has(p.user_id)}
                     />
                   </li>
                 );
