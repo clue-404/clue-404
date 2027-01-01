@@ -173,6 +173,40 @@ export type Database = {
           },
         ];
       };
+      scenario_solutions: {
+        Row: {
+          culprit_character_id: string;
+          scenario_id: string;
+          truth: string[];
+        };
+        ComputedFields: never;
+        Insert: {
+          culprit_character_id: string;
+          scenario_id: string;
+          truth: string[];
+        };
+        Update: {
+          culprit_character_id?: string;
+          scenario_id?: string;
+          truth?: string[];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'scenario_solutions_scenario_id_culprit_character_id_fkey';
+            columns: ['scenario_id', 'culprit_character_id'];
+            isOneToOne: false;
+            referencedRelation: 'scenario_characters';
+            referencedColumns: ['scenario_id', 'id'];
+          },
+          {
+            foreignKeyName: 'scenario_solutions_scenario_id_fkey';
+            columns: ['scenario_id'];
+            isOneToOne: true;
+            referencedRelation: 'scenarios';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       scenarios: {
         Row: {
           id: string;
@@ -228,6 +262,7 @@ export type Database = {
     };
     Functions: {
       create_room: { Args: { p_scenario_id: string }; Returns: string };
+      get_room_result: { Args: { p_code: string }; Returns: Json };
       is_room_member: { Args: { p_room_id: string }; Returns: boolean };
       join_room: { Args: { p_code: string; p_nickname: string }; Returns: string };
       leave_room: { Args: { p_code: string }; Returns: undefined };
