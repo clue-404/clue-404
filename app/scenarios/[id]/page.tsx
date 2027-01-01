@@ -1,20 +1,22 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getScenario } from '@/apis/scenarios';
+import { getScenario, getScenarioCharacters } from '@/apis/scenarios';
 import { Card, CardLabel } from '@/components/common';
 import { CreateRoomButton } from '@/components/scenarios/CreateRoomButton';
 import { createClient } from '@/lib/supabase/server';
-import { mockScenario } from '@/mocks/lobby';
 import { mockScenarioList } from '@/mocks/scenarios';
 
 export default async function ScenarioPage({ params }: PageProps<'/scenarios/[id]'>) {
   const { id } = await params;
-  const scenario = await getScenario(await createClient(), id);
+  const supabase = await createClient();
+  const [scenario, characters] = await Promise.all([
+    getScenario(supabase, id),
+    getScenarioCharacters(supabase, id),
+  ]);
   if (!scenario) notFound();
 
-  // TODO: 소개, 플레이 시간, 등장인물은 아직 목업이다. 등장인물 목업은 블랙우드만 있다.
+  // TODO: 소개, 플레이 시간은 아직 목업이다.
   const summary = mockScenarioList.find((s) => s.id === scenario.id);
-  const characters = scenario.id === 'blackwood' ? mockScenario.characters : [];
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-12 px-6 py-16">

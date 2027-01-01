@@ -13,7 +13,9 @@ export type RoomErrorCode =
   | 'room_code_exhausted'
   | 'room_not_found'
   | 'room_started'
-  | 'room_full';
+  | 'room_full'
+  | 'character_not_found'
+  | 'character_taken';
 
 /** 방을 만들고 방 코드를 돌려준다. 만든 사람도 방에 들어가 닉네임을 정하고 참가한다. */
 export async function createRoom({ scenarioId }: { scenarioId: string }) {
@@ -40,6 +42,21 @@ export async function leaveRoom({ code }: { code: string }) {
   if (error) throw error;
 }
 
+/** 대기실에서 인물을 고른다. characterId가 null이면 고른 인물을 해제한다. */
+export async function selectCharacter({
+  code,
+  characterId,
+}: {
+  code: string;
+  characterId: string | null;
+}) {
+  const { error } = await createClient().rpc('select_character', {
+    p_code: code,
+    p_character_id: characterId ?? undefined,
+  });
+  if (error) throw error;
+}
+
 /** 방 정보. 참가하지 않은 방이면 RLS 때문에 null이 온다. */
 export async function getRoom(supabase: Client, code: string) {
   const { data, error } = await supabase
@@ -55,7 +72,7 @@ export async function getRoom(supabase: Client, code: string) {
 export async function getRoomPlayers(supabase: Client, roomId: string) {
   const { data, error } = await supabase
     .from('room_players')
-    .select('user_id, nickname, is_host, joined_at')
+    .select('user_id, nickname, is_host, joined_at, character_id')
     .eq('room_id', roomId)
     .order('joined_at');
   if (error) throw error;
@@ -70,9 +87,11 @@ const ROOM_ERROR_MESSAGES: Partial<Record<RoomErrorCode, string>> = {
   room_not_found: '그 코드의 방이 없어요. 코드를 다시 확인해요',
   room_started: '이미 게임이 시작된 방이에요',
   room_full: '방 인원이 다 찼어요',
+  character_not_found: '고를 수 없는 인물이에요',
+  character_taken: '다른 참가자가 먼저 고른 인물이에요',
 };
 
-/** 방 만들기·참가 실패를 사용자에게 보여줄 문장으로 바꾼다. */
+/** 방 만들기·참가·인물 선택 실패를 사용자에게 보여줄 문장으로 바꾼다. */
 export function roomErrorMessage(error: unknown) {
   const { status, message } = (error ?? {}) as { status?: number; message?: string };
   if (status === 429) return '요청이 너무 많아요. 잠시 후 다시 시도해요';
