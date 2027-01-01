@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
+import type { RoomMessage } from '@/types';
 
 export interface RoomChannelHandlers {
   /** 채널에 연결됐을 때. 끊겼다가 다시 연결될 때도 불린다. */
@@ -7,6 +8,8 @@ export interface RoomChannelHandlers {
   onDisconnected: () => void;
   /** 참가자가 들어오거나 나가거나 정보가 바뀌었을 때 */
   onPlayersChanged: () => void;
+  /** 새 채팅 메시지가 왔을 때. 내가 보낸 메시지도 온다. */
+  onMessage: (message: RoomMessage) => void;
   /** 지금 접속 중인 사용자 id 목록이 바뀌었을 때 */
   onOnlineChanged: (userIds: string[]) => void;
 }
@@ -37,6 +40,9 @@ export function subscribeRoomChannel(
     channel
       .on('broadcast', { event: 'players_changed' }, () => {
         if (!cancelled) handlers.onPlayersChanged();
+      })
+      .on('broadcast', { event: 'message_created' }, ({ payload }) => {
+        if (!cancelled) handlers.onMessage(payload as RoomMessage);
       })
       .on('presence', { event: 'sync' }, () => {
         if (!cancelled) handlers.onOnlineChanged(Object.keys(channel.presenceState()));
