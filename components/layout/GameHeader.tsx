@@ -1,25 +1,20 @@
-import { SheetButton } from '@/components/briefing/SheetButton';
-import { ButtonLink, CardLabel, PhaseTimer } from '@/components/common';
+import { CardLabel } from '@/components/common';
+import { NextPhaseButton } from '@/components/layout/NextPhaseButton';
+import { PhaseCountdown } from '@/components/layout/PhaseCountdown';
 import { cn } from '@/utils/cn';
 import { PHASES } from '@/constants';
-import { getPhase, phaseHref } from '@/utils/game';
+import { getPhase } from '@/utils/game';
 import type { PhaseKey } from '@/types';
-
-/** 내 소개서 버튼을 보여주는 단계 */
-const SHEET_PHASES: PhaseKey[] = [
-  'investigation-1',
-  'discussion-1',
-  'investigation-2',
-  'discussion-2',
-];
 
 export interface GameHeaderProps {
   code: string;
   phase: PhaseKey;
+  /** 방장에게만 다음 단계로 넘기는 버튼을 보여준다. */
+  isHost?: boolean;
 }
 
-/** 게임 화면 상단: 방 코드, 진행 단계, 남은 시간, 다음 단계 이동 */
-export function GameHeader({ code, phase }: GameHeaderProps) {
+/** 게임 화면 상단: 방 코드, 진행 단계, 남은 시간, 방장의 다음 단계 버튼 */
+export function GameHeader({ code, phase, isHost = false }: GameHeaderProps) {
   const { phase: current, index, next } = getPhase(phase);
 
   return (
@@ -33,16 +28,7 @@ export function GameHeader({ code, phase }: GameHeaderProps) {
             </CardLabel>
             <h1 className="text-heading">{current.label}</h1>
           </div>
-          <div className="flex items-center gap-2">
-            {/* 조사와 토론 중에는 내 소개서를 다시 펼쳐 볼 수 있다. */}
-            {SHEET_PHASES.includes(phase) && <SheetButton code={code} />}
-            {/* TODO: 서버 연동 후에는 방장이 넘기거나 시간이 끝나면 자동으로 이동한다. */}
-            {next && (
-              <ButtonLink href={phaseHref(code, next)} size="sm">
-                다음: {next.label}
-              </ButtonLink>
-            )}
-          </div>
+          {isHost && next && <NextPhaseButton code={code} phase={phase} />}
         </div>
 
         <ol className="flex gap-1" aria-label="진행 단계">
@@ -60,7 +46,7 @@ export function GameHeader({ code, phase }: GameHeaderProps) {
         </ol>
 
         {current.seconds && (
-          <PhaseTimer phase="남은 시간" remaining={current.seconds} total={current.seconds} />
+          <PhaseCountdown code={code} label={current.label} total={current.seconds} />
         )}
       </div>
     </header>

@@ -13,6 +13,7 @@ import { roomMessagesQueryOptions } from '@/hooks/useRoomMessagesQuery';
 import { roomPlayersQueryKey } from '@/hooks/useRoomPlayersQuery';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import { createClient } from '@/lib/supabase/server';
+import { PhaseSync } from '@/components/layout/PhaseSync';
 import { mockScenario } from '@/mocks/lobby';
 import { mockScenarioList } from '@/mocks/scenarios';
 
@@ -51,6 +52,7 @@ export default async function RoomPage({ params }: PageProps<'/rooms/[code]'>) {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
+      <PhaseSync code={code} phase="lobby" />
       <ChatDock code={code} roomId={room.id} myId={myId}>
         <header className="border-b border-line">
           <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 py-3">
