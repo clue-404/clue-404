@@ -94,12 +94,3 @@ export const sharedBoard: (GameCard & { sharedBy: string })[] = [
   { ...roundInfo[1].cards.kitchen[0], sharedBy: '윤태오' },
   { ...roundInfo[1].cards.living[0], sharedBy: '한서진' },
 ];
-
-export const result = {
-  culpritId: 'doctor',
-  truth: [
-    '범인은 주치의 강도윤이었다. 피해자가 유언장을 고쳐 자신에게 남기기로 한 병원 지원금을 끊으려 하자, 그날 처방한 수면제를 위스키에 섞었다.',
-    '정전은 서재의 유언장 초안을 가져가기 위해 그가 일으킨 것이었다.',
-  ],
-  votes: { doctor: 3, brother: 1, gardener: 1 } as Record<string, number>,
-};
