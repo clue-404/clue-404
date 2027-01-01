@@ -2,10 +2,12 @@ import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import { notFound, redirect } from 'next/navigation';
 import { getInvestigation } from '@/apis/investigation';
 import { getRoom, getRoomPlayers } from '@/apis/rooms';
+import { SheetButton } from '@/components/briefing/SheetButton';
 import { GameTheme } from '@/components/layout/GameTheme';
+import { NextPhaseButton } from '@/components/layout/NextPhaseButton';
+import { PhaseSync } from '@/components/layout/PhaseSync';
 import { Notebook } from '@/components/notebook/Notebook';
 import { AlbumProvider } from '@/components/album/AlbumProvider';
-import { ButtonLink } from '@/components/common';
 import { CurrentPlace } from '@/components/investigation/CurrentPlace';
 import { InvestigationBar } from '@/components/investigation/InvestigationBar';
 import { InvestigationMessage } from '@/components/investigation/InvestigationMessage';
@@ -18,7 +20,7 @@ import { investigationQueryKey } from '@/hooks/useInvestigationQuery';
 import { roomPlayersQueryKey } from '@/hooks/useRoomPlayersQuery';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import { createClient } from '@/lib/supabase/server';
-import { getPhase, parseRound, phaseHref } from '@/utils/game';
+import { getPhase, parseRound } from '@/utils/game';
 
 export default async function InvestigationPage({
   params,
@@ -27,7 +29,7 @@ export default async function InvestigationPage({
   const code = rawCode.toUpperCase();
   const round = parseRound(rawRound);
   if (!round) notFound();
-  const { phase, next } = getPhase(`investigation-${round}`);
+  const { phase } = getPhase(`investigation-${round}`);
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
@@ -50,6 +52,7 @@ export default async function InvestigationPage({
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
+      <PhaseSync code={code} phase={`investigation-${round}`} />
       <GameTheme>
         <InvestigationProvider code={code} roomId={room.id} myId={myId} round={round}>
           <AlbumProvider code={code} roomId={room.id} phase={`investigation-${round}`}>
@@ -64,11 +67,10 @@ export default async function InvestigationPage({
                 <PeopleHere />
                 <MyClues />
                 <ShownClues />
-                {/* TODO: 단계 넘기기가 DB와 연결되면 자동으로 이동하고 이 링크는 지운다. */}
-                {next && (
-                  <ButtonLink href={phaseHref(code, next)} size="sm" variant="ghost">
-                    다음: {next.label}
-                  </ButtonLink>
+                {/* 조사와 토론 중에는 내 소개서를 다시 펼쳐 볼 수 있다. */}
+                <SheetButton code={code} />
+                {room.host_id === myId && (
+                  <NextPhaseButton code={code} phase={`investigation-${round}`} variant="ghost" />
                 )}
               </aside>
               <Notebook code={code} roomId={room.id} myId={myId} phase={`investigation-${round}`} />
