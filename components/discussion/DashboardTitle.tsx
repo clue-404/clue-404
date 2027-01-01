@@ -10,7 +10,8 @@ export function DashboardTitle() {
       <h2 className="text-heading">{isMine ? '내 대시보드' : `${nameOf(viewedId)}의 대시보드`}</h2>
       {isMine && discussion.speakerId === myId && (
         <p className="text-body-sm text-accent-text">
-          모두의 화면에 내 대시보드가 먼저 열려요. &lsquo;나만 보임&rsquo;은 남에게 보이지 않아요.
+          모두의 화면에 내 대시보드가 먼저 열려요. &lsquo;모두에게 보이기&rsquo;를 누른 것만 남에게
+          보여요.
         </p>
       )}
     </>
