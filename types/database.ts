@@ -23,6 +23,40 @@ export type Database = {
   };
   public: {
     Tables: {
+      player_notes: {
+        Row: {
+          about_user_id: string | null;
+          body: string;
+          created_at: string;
+          id: string;
+          is_suspicious: boolean;
+          phase: string;
+          room_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          about_user_id?: string | null;
+          body: string;
+          created_at?: string;
+          id?: string;
+          is_suspicious?: boolean;
+          phase: string;
+          room_id: string;
+          user_id?: string;
+        };
+        Update: {
+          about_user_id?: string | null;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          is_suspicious?: boolean;
+          phase?: string;
+          room_id?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       room_messages: {
         Row: {
           body: string;
@@ -197,10 +231,35 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      answer_trade: {
+        Args: { p_accept: boolean; p_code: string; p_trade_id: string };
+        Returns: undefined;
+      };
       create_room: { Args: { p_scenario_id: string }; Returns: string };
+      draw_clue: { Args: { p_clue_id: string; p_code: string }; Returns: undefined };
+      get_investigation: { Args: { p_code: string }; Returns: Json };
       is_room_member: { Args: { p_room_id: string }; Returns: boolean };
       join_room: { Args: { p_code: string; p_nickname: string }; Returns: string };
       leave_room: { Args: { p_code: string }; Returns: undefined };
+      lock_place: { Args: { p_code: string }; Returns: undefined };
+      move_to_place: { Args: { p_code: string; p_place_id: string }; Returns: undefined };
+      propose_trade: {
+        Args: {
+          p_code: string;
+          p_give_clue_ids?: string[];
+          p_give_tokens?: number;
+          p_take_clue_ids?: string[];
+          p_take_tokens?: number;
+          p_to_user_id: string;
+        };
+        Returns: string;
+      };
+      show_clue: {
+        Args: { p_clue_id: string; p_code: string; p_to_user_id: string };
+        Returns: undefined;
+      };
+      take_shared_clue: { Args: { p_clue_id: string; p_code: string }; Returns: undefined };
+      unlock_place: { Args: { p_code: string }; Returns: undefined };
       select_character: { Args: { p_character_id?: string; p_code: string }; Returns: undefined };
       send_message: {
         Args: { p_body: string; p_code: string };
