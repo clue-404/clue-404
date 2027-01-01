@@ -14,7 +14,7 @@ export interface TradeModalProps {
   partnerName: string;
   myClues: Clue[];
   myTokens: number;
-  /** 상대가 나에게 보여준 카드 */
+  /** 상대가 나에게 보여줬거나 모두에게 공개한 카드 */
   partnerClues: Clue[];
   pending: boolean;
   error?: string;
@@ -72,7 +72,8 @@ export function TradeModal({
         >
           {partnerClues.length === 0 && (
             <p className="text-body-sm text-ink-muted">
-              {partnerName}의 카드를 받으려면 먼저 보여 달라고 해요.
+              {partnerName}의 카드를 받으려면 먼저 보여 달라고 해요. 모두에게 공개한 카드는 바로
+              고를 수 있어요.
             </p>
           )}
           {partnerClues.map((clue) => (
