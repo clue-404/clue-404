@@ -9,7 +9,7 @@ import { getPhase } from '@/utils/game';
 
 export interface NotebookSectionProps {
   name: string;
-  /** false면 '기타' 칸 */
+  /** false면 여러 사람에게 걸친 일을 적는 '사건 메모' 칸 */
   isPerson: boolean;
   notes: PlayerNote[];
   onAdd: (body: string) => Promise<void>;
@@ -30,7 +30,9 @@ export function NotebookSection({
   onRemove,
   onPlace,
 }: NotebookSectionProps) {
-  const [open, setOpen] = useState(true);
+  // 누르기 전에는 적은 것이 있는 사람만 펼친다. 사건 메모는 늘 펼쳐 둔다.
+  const [toggled, setToggled] = useState<boolean | null>(null);
+  const open = toggled ?? (!isPerson || notes.length > 0);
   const [draft, setDraft] = useState('');
   // 쓰는 칸이 위에 있으니 방금 적은 줄이 바로 아래에 보이게 한다.
   const newestFirst = notes.toReversed();
@@ -46,7 +48,7 @@ export function NotebookSection({
 
   return (
     <section
-      aria-label={`${name} 메모`}
+      aria-label={isPerson ? `${name} 메모` : name}
       className={cn(
         'flex shrink-0 flex-col rounded-sm bg-portrait text-on-paper shadow-overlay',
         open && 'aspect-square',
@@ -55,7 +57,7 @@ export function NotebookSection({
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={() => setToggled(!open)}
         className="flex min-h-12 w-full shrink-0 items-center gap-2.5 px-3 py-2 text-left hover:brightness-90"
       >
         {isPerson && <Portrait name={name} shape="avatar" className="bg-paper! text-on-paper!" />}
@@ -72,7 +74,9 @@ export function NotebookSection({
       {open && (
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3">
           <textarea
-            aria-label={`${name} 새 메모`}
+            // 직접 펼쳤으면 바로 쓸 수 있게 한다.
+            autoFocus={toggled === true}
+            aria-label={isPerson ? `${name} 새 메모` : '새 사건 메모'}
             value={draft}
             rows={3}
             maxLength={NOTE_MAX_LENGTH}

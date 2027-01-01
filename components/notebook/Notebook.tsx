@@ -58,8 +58,8 @@ export function Notebook({ code, roomId, myId, phase, onPlace }: NotebookProps) 
   }
 
   const sections = [
+    { id: null, name: '사건 메모' },
     ...players.filter((p) => p.user_id !== myId).map((p) => ({ id: p.user_id, name: p.nickname })),
-    { id: null, name: '기타' },
   ];
   return (
     <aside

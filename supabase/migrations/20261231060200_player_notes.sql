@@ -9,7 +9,7 @@ create table public.player_notes (
   id uuid primary key default gen_random_uuid(),
   room_id uuid not null,
   user_id uuid not null default auth.uid(),
-  -- 누구에 대한 메모인지. 비어 있으면 '기타'다.
+  -- 누구에 대한 메모인지. 비어 있으면 '사건 메모'다.
   about_user_id uuid,
   -- 적은 단계. 말이 언제 바뀌었는지 돌아볼 때 쓴다.
   phase text not null
