@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { roomErrorMessage } from '@/apis/rooms';
 import { Button } from '@/components/common';
@@ -10,6 +9,7 @@ import { EmptySeat, ParticipantSeat } from '@/components/rooms/ParticipantSeat';
 import { useRoomPlayersQuery } from '@/hooks/useRoomPlayersQuery';
 import { useRoomState } from '@/hooks/useRoomState';
 import { useSelectCharacterMutation } from '@/hooks/useSelectCharacterMutation';
+import { useStartGameMutation } from '@/hooks/useStartGameMutation';
 import type { ScenarioCharacter } from '@/types';
 
 export interface WaitingRoomPanelProps {
@@ -28,10 +28,10 @@ export function WaitingRoomPanel({
   maxPlayers,
   characters,
 }: WaitingRoomPanelProps) {
-  const router = useRouter();
   const { data: players = [] } = useRoomPlayersQuery(code, roomId);
   const { onlineIds } = useRoomState({ code, roomId, myId });
   const selectCharacter = useSelectCharacterMutation();
+  const startGame = useStartGameMutation();
 
   // TODO: 준비 상태는 아직 저장하지 않는다. 내 화면에서만 바뀐다.
   const [myReady, setMyReady] = useState(false);
@@ -50,7 +50,11 @@ export function WaitingRoomPanel({
   );
 
   const emptySeats = Math.max(0, maxPlayers - players.length);
-  const startHint = emptySeats > 0 ? `빈 자리가 ${emptySeats}개 있어요` : '모두 모였어요';
+  const startHint = startGame.isError
+    ? roomErrorMessage(startGame.error)
+    : emptySeats > 0
+      ? `빈 자리가 ${emptySeats}개 있어요`
+      : '모두 모였어요';
 
   const closeCharacter = () => {
     if (selectCharacter.isPending) return;
@@ -146,8 +150,12 @@ export function WaitingRoomPanel({
             {myReady ? '준비 취소' : '준비 완료'}
           </Button>
           {me?.is_host && (
-            // TODO: 게임 시작은 아직 주소로만 이동한다. 단계 진행을 DB와 연결할 때 바꾼다.
-            <Button variant="primary" onClick={() => router.push(`/rooms/${code}/story`)}>
+            // 시작하면 모든 참가자의 화면이 사건 개요로 넘어간다(PhaseSync).
+            <Button
+              variant="primary"
+              disabled={startGame.isPending}
+              onClick={() => startGame.mutate({ code })}
+            >
               게임 시작
             </Button>
           )}
