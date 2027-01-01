@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { getDashboard, getDiscussion } from '@/apis/discussion';
 import { getRoom, getRoomPlayers } from '@/apis/rooms';
+import { AlbumProvider } from '@/components/album/AlbumProvider';
 import { ButtonLink } from '@/components/common';
 import { DashboardTitle } from '@/components/discussion/DashboardTitle';
 import { DashboardTray } from '@/components/discussion/DashboardTray';
@@ -62,36 +63,38 @@ export default async function DiscussionPage({
     <HydrationBoundary state={dehydrate(queryClient)}>
       <GameTheme>
         <DiscussionProvider code={code} roomId={room.id} myId={myId} round={round}>
-          <DiscussionBar label={phase.label} />
-          <div className="flex flex-1 md:gap-4 md:py-5 md:pr-4 xl:gap-6 xl:pr-6">
-            <main className="flex flex-1 flex-col gap-4 px-6 py-5 md:min-w-0 md:py-0 md:pr-0">
-              <SpeakerList />
-              <SkipSpeakerVote />
-              <MoreDiscussionVote />
-              <div className="flex min-h-8 items-center gap-4">
-                <DashboardTitle />
-                <div className="ml-auto flex gap-2">
-                  <EndTurnButton />
-                  <MyDashboardButton />
-                  {/* TODO: 단계 넘기기가 DB와 연결되면 자동으로 이동하고 이 링크는 지운다. */}
-                  {next && (
-                    <ButtonLink href={phaseHref(code, next)} size="sm" variant="ghost">
-                      다음: {next.label}
-                    </ButtonLink>
-                  )}
+          <AlbumProvider code={code} roomId={room.id} phase={`discussion-${round}`}>
+            <DiscussionBar label={phase.label} />
+            <div className="flex flex-1 md:gap-4 md:py-5 md:pr-4 xl:gap-6 xl:pr-6">
+              <main className="flex flex-1 flex-col gap-4 px-6 py-5 md:min-w-0 md:py-0 md:pr-0">
+                <SpeakerList />
+                <SkipSpeakerVote />
+                <MoreDiscussionVote />
+                <div className="flex min-h-8 items-center gap-4">
+                  <DashboardTitle />
+                  <div className="ml-auto flex gap-2">
+                    <EndTurnButton />
+                    <MyDashboardButton />
+                    {/* TODO: 단계 넘기기가 DB와 연결되면 자동으로 이동하고 이 링크는 지운다. */}
+                    {next && (
+                      <ButtonLink href={phaseHref(code, next)} size="sm" variant="ghost">
+                        다음: {next.label}
+                      </ButtonLink>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <ViewedDashboard />
-              <DiscussionMessage />
-              <DashboardTray />
-            </main>
-            <DiscussionNotebook
-              code={code}
-              roomId={room.id}
-              myId={myId}
-              phase={`discussion-${round}`}
-            />
-          </div>
+                <ViewedDashboard />
+                <DiscussionMessage />
+                <DashboardTray />
+              </main>
+              <DiscussionNotebook
+                code={code}
+                roomId={room.id}
+                myId={myId}
+                phase={`discussion-${round}`}
+              />
+            </div>
+          </AlbumProvider>
         </DiscussionProvider>
       </GameTheme>
     </HydrationBoundary>

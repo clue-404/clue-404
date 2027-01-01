@@ -4,6 +4,7 @@ import { getInvestigation } from '@/apis/investigation';
 import { getRoom, getRoomPlayers } from '@/apis/rooms';
 import { GameTheme } from '@/components/layout/GameTheme';
 import { Notebook } from '@/components/notebook/Notebook';
+import { AlbumProvider } from '@/components/album/AlbumProvider';
 import { ButtonLink } from '@/components/common';
 import { CurrentPlace } from '@/components/investigation/CurrentPlace';
 import { InvestigationBar } from '@/components/investigation/InvestigationBar';
@@ -51,26 +52,28 @@ export default async function InvestigationPage({
     <HydrationBoundary state={dehydrate(queryClient)}>
       <GameTheme>
         <InvestigationProvider code={code} roomId={room.id} myId={myId} round={round}>
-          <InvestigationBar label={phase.label} />
-          <main className="grid flex-1 gap-6 px-6 py-6 md:grid-cols-[minmax(0,1fr)_auto] md:gap-3 md:px-4 lg:grid-cols-[minmax(0,1fr)_320px_auto] lg:max-xl:has-[>.notebook-open]:grid-cols-[minmax(0,1fr)_auto] xl:gap-5 xl:px-6 xl:has-[>.notebook-open]:grid-cols-[minmax(0,1fr)_296px_auto] lg:max-xl:[&>.notebook-open]:[grid-area:1/2/3/3]">
-            <div className="flex min-w-0 flex-col gap-6">
-              <CurrentPlace />
-              <InvestigationMessage />
-            </div>
-            <aside className="flex min-w-0 flex-col gap-6 md:max-lg:col-start-1">
-              <TradeNotice />
-              <PeopleHere />
-              <MyClues />
-              <ShownClues />
-              {/* TODO: 단계 넘기기가 DB와 연결되면 자동으로 이동하고 이 링크는 지운다. */}
-              {next && (
-                <ButtonLink href={phaseHref(code, next)} size="sm" variant="ghost">
-                  다음: {next.label}
-                </ButtonLink>
-              )}
-            </aside>
-            <Notebook code={code} roomId={room.id} myId={myId} phase={`investigation-${round}`} />
-          </main>
+          <AlbumProvider code={code} roomId={room.id} phase={`investigation-${round}`}>
+            <InvestigationBar label={phase.label} />
+            <main className="grid flex-1 gap-6 px-6 py-6 md:grid-cols-[minmax(0,1fr)_auto] md:gap-3 md:px-4 lg:grid-cols-[minmax(0,1fr)_320px_auto] lg:max-xl:has-[>.notebook-open]:grid-cols-[minmax(0,1fr)_auto] xl:gap-5 xl:px-6 xl:has-[>.notebook-open]:grid-cols-[minmax(0,1fr)_296px_auto] lg:max-xl:[&>.notebook-open]:[grid-area:1/2/3/3]">
+              <div className="flex min-w-0 flex-col gap-6">
+                <CurrentPlace />
+                <InvestigationMessage />
+              </div>
+              <aside className="flex min-w-0 flex-col gap-6 md:max-lg:col-start-1">
+                <TradeNotice />
+                <PeopleHere />
+                <MyClues />
+                <ShownClues />
+                {/* TODO: 단계 넘기기가 DB와 연결되면 자동으로 이동하고 이 링크는 지운다. */}
+                {next && (
+                  <ButtonLink href={phaseHref(code, next)} size="sm" variant="ghost">
+                    다음: {next.label}
+                  </ButtonLink>
+                )}
+              </aside>
+              <Notebook code={code} roomId={room.id} myId={myId} phase={`investigation-${round}`} />
+            </main>
+          </AlbumProvider>
         </InvestigationProvider>
       </GameTheme>
     </HydrationBoundary>

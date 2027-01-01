@@ -1,3 +1,4 @@
+export * from './album';
 export * from './book';
 export * from './chat';
 export * from './discussion';
