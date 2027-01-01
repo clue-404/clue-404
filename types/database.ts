@@ -193,6 +193,7 @@ export type Database = {
           nickname: string;
           room_id: string;
           user_id: string;
+          voted_at: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -202,6 +203,7 @@ export type Database = {
           nickname: string;
           room_id: string;
           user_id: string;
+          voted_at?: string | null;
         };
         Update: {
           character_id?: string | null;
@@ -210,6 +212,7 @@ export type Database = {
           nickname?: string;
           room_id?: string;
           user_id?: string;
+          voted_at?: string | null;
         };
         Relationships: [
           {
