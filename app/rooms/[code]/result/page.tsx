@@ -6,7 +6,10 @@ import { getRoomResult } from '@/apis/votes';
 import { Badge, ButtonLink, Card, CardLabel } from '@/components/common';
 import { GameHeader } from '@/components/layout/GameHeader';
 import { GameNotice } from '@/components/layout/GameNotice';
+import { PhaseSync } from '@/components/layout/PhaseSync';
 import { createClient } from '@/lib/supabase/server';
+import type { RoomPhase } from '@/types';
+import { roomPhaseHref } from '@/utils/game';
 import { isSolved } from '@/utils/vote';
 
 export const metadata: Metadata = { title: '진상 공개' };
@@ -22,12 +25,16 @@ export default async function ResultPage({ params }: PageProps<'/rooms/[code]/re
     return <GameNotice code={code} phase="result" message="참가한 방의 진상만 볼 수 있어요." />;
   }
 
+  // 진상 공개 단계가 아니면 방이 지금 있는 단계로 보낸다.
+  if (room.phase !== 'result') redirect(roomPhaseHref(code, room.phase as RoomPhase));
+
   const [characters, result] = await Promise.all([
     getScenarioCharacters(supabase, room.scenario.id, { playableOnly: true }),
     getRoomResult(supabase, code),
   ]);
-  // 아직 지목하지 않은 사람이 있으면 진상을 보여주지 않는다.
-  if (!result) redirect(`/rooms/${code}/vote`);
+  if (!result) {
+    return <GameNotice code={code} phase="result" message="진상을 불러오지 못했어요." />;
+  }
 
   const culprit = characters.find((c) => c.id === result.culpritId);
   const totalVotes = Object.values(result.votes).reduce((a, b) => a + b, 0);
@@ -35,6 +42,7 @@ export default async function ResultPage({ params }: PageProps<'/rooms/[code]/re
 
   return (
     <>
+      <PhaseSync code={code} phase="result" />
       <GameHeader code={code} phase="result" />
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-12 px-6 py-16">
         <section className="flex flex-col gap-3">
